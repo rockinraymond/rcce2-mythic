@@ -128,7 +128,7 @@ Function BeginDivineUtility(Player, Target, SpellCost, SpellName$, CastingTime =
     SetAttribute(Player, "Spirit", Attribute(Player, "Spirit") - SpellCost)
     ZZRUNABILITYCOOLDOWN(Player, SpellName$)
     ZZADDSKILLXP(Player, "Divine Casting", SpellCost * 10)
-    AnimateActor(Player, "Cast Magic", 0.05, 1)
+    AnimateActor(Player, "Cast Magic", 0.005, 1)
     AddActorEffect(Player, "Casting", "Movement", -100, CastingTime, 0)
     Output(Player, "Casting " + SpellName$, 200, 0, 255)
     ProgressTicks = CastingTime * 10
