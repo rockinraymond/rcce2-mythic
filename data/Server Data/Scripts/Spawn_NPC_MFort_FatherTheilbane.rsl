@@ -15,6 +15,7 @@ Function Main()
 
 
     ;Stock Items
+    GiveItem(NPC, "Holy Water", 10)
     GiveItem(NPC, "Cure Light Wounds Tome", 1)
     GiveItem(NPC, "Smite Tome", 1)
     GiveItem(NPC, "Resist Cold Tome", 1)

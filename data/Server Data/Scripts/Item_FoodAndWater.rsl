@@ -1,0 +1,69 @@
+Using "RC_Core.rcm"
+
+Function Bread()
+	UseConsumable("Bread","Health", "eating the bread", "You sit down to eat some bread.", "Eating bread", 100, 250, 25, 100, 250, 25)
+End Function
+
+Function HolyWater()
+	UseConsumable("Holy Water", "Spirit", "drinking the holy water", "You sit down to drink some holy water.", "Drinking holy water", 255, 220, 100, 255, 190, 60)
+End Function
+
+Function Water()
+	UseConsumable("Water", "Mana", "drinking the water", "You sit down to drink some water.", "Drinking water", 100, 190, 255, 50, 150, 255)
+End Function
+
+Function UseConsumable(ItemName$, ResourceName$, ActionPhrase$, StartMessage$, ProgressLabel$, TextRed, TextGreen, TextBlue, BarRed, BarGreen, BarBlue)
+
+	Player = Actor()
+	If Player < 1 Then Return
+	If Attribute(Player, "Health") <= 0 Then Return
+	If ActorHasEffect(Player, "Casting")
+		Output(Player, "You cannot use this while casting.", 255, 25, 25)
+		Return
+	EndIf
+
+	MaxValue = MaxAttribute(Player, ResourceName$)
+	If MaxValue <= 0 Then Return
+
+	StartX = ActorX(Player)
+	StartY = ActorY(Player)
+	StartZ = ActorZ(Player)
+	PreviousHealth = Attribute(Player, "Health")
+
+	Output(Player, StartMessage$, TextRed, TextGreen, TextBlue)
+	AnimateActor(Player, "Sit down", 0.5)
+	Bar = CreateProgressBar(Player, BarRed, BarGreen, BarBlue, .4, .8, .2, .04, 100, 0, ProgressLabel$)
+
+	For Tick = 1 To 100
+		DoEvents(100)
+
+		CurrentHealth = Attribute(Player, "Health")
+		If Abs(ActorX(Player) - StartX) > 1.0 Or Abs(ActorY(Player) - StartY) > 1.0 Or Abs(ActorZ(Player) - StartZ) > 1.0 Or CurrentHealth < PreviousHealth Or CurrentHealth <= 0 Or ActorHasEffect(Player, "Casting")
+			DeleteProgressBar(Player, Bar)
+			Output(Player, "You were interrupted; no resources were restored.", 255, 25, 25)
+			Return
+		EndIf
+
+		UpdateProgressBar(Player, Bar, Tick)
+		PreviousHealth = CurrentHealth
+		If Tick = 25 Then AnimateActor(Player, "Sit idle", 1, 0, 1)
+	Next
+
+	DeleteProgressBar(Player, Bar)
+	CurrentValue = Attribute(Player, ResourceName$)
+	RecoveryAmount = Int(MaxValue * 0.45)
+	If RecoveryAmount < 1 Then RecoveryAmount = 1
+	NewValue = CurrentValue + RecoveryAmount
+	If NewValue > MaxValue Then NewValue = MaxValue
+	ActualRecovery = NewValue - CurrentValue
+	SetAttribute(Player, ResourceName$, NewValue)
+
+	If ActualRecovery > 0
+		Output(Player, "You finish " + ActionPhrase$ + " and recover " + ActualRecovery + " " + Lower(ResourceName$) + ".", TextRed, TextGreen, TextBlue)
+	Else
+		Output(Player, "You finish " + ActionPhrase$ + ", but are already at full " + Lower(ResourceName$) + ".", TextRed, TextGreen, TextBlue)
+	EndIf
+    GiveItem(Player, ItemName$, -1)
+
+
+End Function

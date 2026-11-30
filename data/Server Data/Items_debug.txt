@@ -1793,3 +1793,28 @@ Item Name: Slow Poison Tome
 Value: 150000
 Rarity: 4
 
+Item ID: 359
+Item Name: Bread
+Value: 100
+Rarity: 1
+
+Item ID: 360
+Item Name: Water
+Value: 100
+Rarity: 1
+
+Item ID: 361
+Item Name: Holy Water
+Value: 200
+Rarity: 1
+
+Item ID: 362
+Item Name: Moldy Bread
+Value: 0
+Rarity: 1
+
+Item ID: 363
+Item Name: Murky Water
+Value: 100
+Rarity: 1
+

@@ -117,7 +117,7 @@ Function FindCastingLevel(CastingSkill, CharLevel)
     EndIf
 End Function
 
-Function BeginDivineUtility(Player, Target, SpellCost, SpellName$)
+Function BeginDivineUtility(Player, Target, SpellCost, SpellName$, CastingTime = 2)
     If CastingChecks(Player, Target, "Divine Casting") < 1
         Return 0
     EndIf
@@ -129,9 +129,10 @@ Function BeginDivineUtility(Player, Target, SpellCost, SpellName$)
     ZZRUNABILITYCOOLDOWN(Player, SpellName$)
     ZZADDSKILLXP(Player, "Divine Casting", SpellCost * 10)
     AnimateActor(Player, "Cast Magic", 0.05, 1)
-    AddActorEffect(Player, "Casting", "Movement", -100, 2, 0)
+    AddActorEffect(Player, "Casting", "Movement", -100, CastingTime, 0)
     Output(Player, "Casting " + SpellName$, 200, 0, 255)
-    Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,20,0,SpellName$)
+    ProgressTicks = CastingTime * 10
+    Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,ProgressTicks,0,SpellName$)
     i = 0
     Repeat
         UpdateProgressBar(Player, Bar, i)
@@ -141,7 +142,7 @@ Function BeginDivineUtility(Player, Target, SpellCost, SpellName$)
             DeleteProgressBar(Player, Bar)
             Return 0
         EndIf
-    Until i >= 20
+    Until i >= ProgressTicks
     DeleteProgressBar(Player, Bar)
     Return 1
 End Function
@@ -417,17 +418,41 @@ Function Spell_PurifyFoodAndWater()
     If Target = 0 Then Target = Player
     SpellCost = 1
     SpellName$ = "Purify Food and Water"
-    If BeginDivineUtility(Player, Target, SpellCost, SpellName$) < 1 Then Return
-    HadContamination = 0
-    If ActorHasEffect(Target, "Poisoned") Then HadContamination = 1
-    If ActorHasEffect(Target, "Disease") Then HadContamination = 1
-    DeleteActorEffect(Target, "Poisoned")
-    DeleteActorEffect(Target, "Disease")
-    If HadContamination > 0
-        CreateEmitter(Target, "healBurst", 373, 3000)
-        Output(Player, "Poison and disease are purged from " + Name(Target) + ".", 150, 255, 150)
-    Else
-        Output(Player, "No poison or disease was found to purify for " + Name(Target) + ".", 255, 180, 100)
+    If BeginDivineUtility(Player, Target, SpellCost, SpellName$, 3) < 1 Then Return
+
+    MoldyBreadCount = 0
+    MurkyWaterCount = 0
+    For Slot = 1 To 32
+        Item = ActorBackpack(Player, Slot)
+        If Item > 0
+            InventoryItemName$ = ItemName(Item)
+            If InventoryItemName$ = "Moldy Bread"
+                MoldyBreadCount = MoldyBreadCount + BackpackCount(Player, Slot)
+            ElseIf InventoryItemName$ = "Murky Water"
+                MurkyWaterCount = MurkyWaterCount + BackpackCount(Player, Slot)
+            EndIf
+        EndIf
+    Next
+
+    If MoldyBreadCount > 0
+        GiveItem(Player, "Moldy Bread", -MoldyBreadCount)
+        GiveItem(Player, "Bread", MoldyBreadCount)
+    EndIf
+    If MurkyWaterCount > 0
+        GiveItem(Player, "Murky Water", -MurkyWaterCount)
+        GiveItem(Player, "Water", MurkyWaterCount)
+    EndIf
+
+    If MoldyBreadCount > 0
+        CreateEmitter(Player, "healBurst", 373, 1000)
+        Output(Player, "Purified " + MoldyBreadCount + " moldy bread into bread.", 150, 255, 150)
+    EndIf
+    If MurkyWaterCount > 0
+        CreateEmitter(Player, "healBurst", 373, 1000)
+        Output(Player, "Purified " + MurkyWaterCount + " murky water into water.", 150, 255, 150)
+    EndIf
+    If MoldyBreadCount = 0 And MurkyWaterCount = 0
+        Output(Player, "No moldy bread or murky water was found in your inventory.", 255, 180, 100)
     EndIf
 End Function
 

@@ -13,9 +13,11 @@ Function Main()
 
 
     ;Stock Items
+    GiveItem(NPC, "Bread", 10)
+    GiveItem(NPC, "Water", 10)
     GiveItem(NPC, "Repair Hammer", 25)
     GiveItem(NPC, "Lockpick", 25)
-    GiveItem(NPC, "Trap Disarming Kit", 1)
+    GiveItem(NPC, "Trap Disarming Kit", 5)
 
 
 
