@@ -1241,7 +1241,7 @@ Global LItemFemaleTexID = FUI_Label(TItemsGeneral, 20, 350, "Female Body Texture
 Global BItemFemaleTexID = FUI_Button(TItemsGeneral, 20, 375, 90, 20, "Change")
 
 Global LItemEatEffects = FUI_Label(TItemsGeneral, 20, 212, "Effects duration:")
-Global SItemEatEffects = FUI_Spinner(TItemsGeneral, 110, 210, 100, 20, 1, 100000, 0, 1, DTYPE_INTEGER, " seconds")
+Global SItemEatEffects = FUI_Spinner(TItemsGeneral, 110, 210, 100, 20, 0, 100000, 0, 1, DTYPE_INTEGER, " seconds")
 
 Global LItemImageID = FUI_Label(TItemsGeneral, 20, 212, "Display image: [NONE]")
 Global BItemImageID = FUI_Button(TItemsGeneral, 20, 240, 90, 20, "Change")

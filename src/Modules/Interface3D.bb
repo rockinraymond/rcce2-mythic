@@ -2053,7 +2053,7 @@ EndIf
 							Y# = Y# + YInterval#
 							GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
 							Y# = Y# + YInterval#
-						Case I_Ingredient, I_Potion
+						Case I_Potion
 							EatEffects = Me\Inventory\Items[i]\Item\EatEffectsLength
 							If EatEffects > 0
 								GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))
@@ -2227,7 +2227,7 @@ EndIf
 							Y# = Y# + YInterval#
 							GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
 							Y# = Y# + YInterval#
-						Case I_Ingredient, I_Potion
+						Case I_Potion
 							EatEffects = Me\Inventory\Items[i + SlotI_Backpack]\Item\EatEffectsLength
 							If EatEffects > 0
 								GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))
@@ -2395,7 +2395,7 @@ EndIf
 							Y# = Y# + YInterval#
 							GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
 							Y# = Y# + YInterval#
-						Case I_Ingredient, I_Potion
+						Case I_Potion
 							EatEffects = TradeItems(i)\Item\EatEffectsLength
 							If EatEffects > 0
 								GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))

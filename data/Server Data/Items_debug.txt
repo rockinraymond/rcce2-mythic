@@ -1818,3 +1818,73 @@ Item Name: Murky Water
 Value: 100
 Rarity: 1
 
+Item ID: 364
+Item Name: Potion of Healing
+Value: 7500
+Rarity: 2
+
+Item ID: 365
+Item Name: Potion of Arcana
+Value: 9000
+Rarity: 2
+
+Item ID: 366
+Item Name: Potion of Divinity
+Value: 8000
+Rarity: 2
+
+Item ID: 367
+Item Name: Potion of Invulnerability
+Value: 15000
+Rarity: 3
+
+Item ID: 368
+Item Name: Potion of Strength
+Value: 15000
+Rarity: 3
+
+Item ID: 369
+Item Name: Potion of Speed
+Value: 15000
+Rarity: 3
+
+Item ID: 370
+Item Name: Potion of Haste
+Value: 15000
+Rarity: 3
+
+Item ID: 371
+Item Name: Potion of Lightness
+Value: 15000
+Rarity: 3
+
+Item ID: 372
+Item Name: Potion of Invisibility
+Value: 15000
+Rarity: 3
+
+Item ID: 373
+Item Name: Potion of Heroism
+Value: 15000
+Rarity: 3
+
+Item ID: 374
+Item Name: Potion of Resist Fire
+Value: 15000
+Rarity: 3
+
+Item ID: 375
+Item Name: Potion of Resist Cold
+Value: 15000
+Rarity: 3
+
+Item ID: 376
+Item Name: Potion of Resist Shock
+Value: 15000
+Rarity: 3
+
+Item ID: 377
+Item Name: Potion of Resist Magic
+Value: 15000
+Rarity: 3
+

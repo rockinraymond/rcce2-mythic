@@ -105,6 +105,11 @@ Function CastingChecks(Player,Target,SpellSchool$)
     Return 0
     EndIf
 
+    If ActorHasEffect(Player, "Paralyzed")
+		Output(Player, "You cannot cast a spell while paralyzed.", 255, 25, 25)
+		Return 0
+	EndIf
+
     ;NPC Check
     If ActorIsHuman(Target) = 0 And Actoraggressiveness(Target) = 3
         Output(Player, "You cannot target non-combat NPCs with spells", 255, 50, 50)

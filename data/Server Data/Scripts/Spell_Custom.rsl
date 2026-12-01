@@ -25,6 +25,10 @@ Function BeginSpell(Player, Target, ResourceName$, SpellCost, SpellName$, School
         Output(Player, "You are already casting a spell", 255, 0, 255)
         Return 0
     EndIf
+    If ActorHasEffect(Player, "Paralyzed")
+		Output(Player, "You cannot cast a spell while paralyzed.", 255, 25, 25)
+		Return 0
+	EndIf
     If Attribute(Player, ResourceName$) < SpellCost
         Output(Player, "Not enough " + ResourceName$, 255, 0, 0)
         Return 0
@@ -313,7 +317,7 @@ Function HoldPerson()
     CastingLevel = FindCastingLevel(Attribute(Player, "Divine Casting"), ActorLevel(Player))
     Duration = 30 + (CastingLevel * 15)
     If Duration > 120 Then Duration = 120
-    AddActorEffect(Target, "Held", "Movement", -100, Duration, Parameter(2))
+    AddActorEffect(Target, "Paralyzed", "Movement", -100, Duration, Parameter(2))
     SetActorAIState(Target, 0)
     Output(Player, Name(Target) + " is held in place.", 255, 220, 100)
     If Target <> Player Then Output(Target, "You are held in place.", 255, 220, 100)
@@ -401,7 +405,7 @@ Function DetectMagic()
     If ActorHasEffect(Target, "Invisible") FoundEffect = 1 : Output(Player, "Active effect: Invisibility", 200, 150, 255)
     If ActorHasEffect(Target, "Mirror Image") FoundEffect = 1 : Output(Player, "Active effect: Mirror Image", 200, 150, 255)
     If ActorHasEffect(Target, "Webbed") FoundEffect = 1 : Output(Player, "Active effect: Web", 200, 150, 255)
-    If ActorHasEffect(Target, "Held") FoundEffect = 1 : Output(Player, "Active effect: Hold Person", 200, 150, 255)
+    If ActorHasEffect(Target, "Paralyzed") FoundEffect = 1 : Output(Player, "Active effect: Hold Person", 200, 150, 255)
     If ActorHasEffect(Target, "Silenced") FoundEffect = 1 : Output(Player, "Active effect: Silence", 200, 150, 255)
     If ActorHasEffect(Target, "Sleeping") FoundEffect = 1 : Output(Player, "Active effect: Sleep", 200, 150, 255)
     If ActorHasEffect(Target, "Blindness") FoundEffect = 1 : Output(Player, "Active effect: Blindness", 200, 150, 255)
@@ -656,7 +660,7 @@ Function DispelMagic()
     If ActorHasEffect(Target, "Invisible") Then HadMagic = 1
     If ActorHasEffect(Target, "Mirror Image") Then HadMagic = 1
     If ActorHasEffect(Target, "Webbed") Then HadMagic = 1
-    If ActorHasEffect(Target, "Held") Then HadMagic = 1
+    If ActorHasEffect(Target, "Paralyzed") Then HadMagic = 1
     If ActorHasEffect(Target, "Sleeping") Then HadMagic = 1
     If ActorHasEffect(Target, "Silenced") Then HadMagic = 1
     If ActorHasEffect(Target, "Bless") Then HadMagic = 1
@@ -667,7 +671,7 @@ Function DispelMagic()
     DeleteActorEffect(Target, "Invisible")
     DeleteActorEffect(Target, "Mirror Image")
     DeleteActorEffect(Target, "Webbed")
-    DeleteActorEffect(Target, "Held")
+    DeleteActorEffect(Target, "Paralyzed")
     DeleteActorEffect(Target, "Sleeping")
     DeleteActorEffect(Target, "Silenced")
     DeleteActorEffect(Target, "Bless")

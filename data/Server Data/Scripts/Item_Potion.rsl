@@ -1,0 +1,129 @@
+Using "RC_Core.rcm"
+
+Function UsePotion(Player, PotionName$, EffectAttribute$, EffectValue, EffectDuration, EffectText$ = "different", isResist = 0, EffectTexID = 0)
+	If CanUsePotion(Player, PotionName$) = 0 Then Return
+
+	AddActorEffect(Player, PotionName$, EffectAttribute$, EffectValue, EffectDuration, EffectTexID, isResist)
+	GiveItem(Player, PotionName$, -1)
+	Output(Player, "You drink the " + PotionName$ + ".", 100, 255, 150)
+	Output(Player, "You feel " + EffectText$ + ".", 100, 255, 150)
+
+End Function
+
+Function CanUsePotion(Player, PotionName$)
+	If Player < 1 Then Return 0
+	If Attribute(Player, "Health") <= 0 Then Return 0
+	If ActorHasEffect(Player, "Casting")
+		Output(Player, "You cannot use a potion while casting.", 255, 25, 25)
+		Return 0
+	EndIf
+	If ActorHasEffect(Player, "Stunned")
+		Output(Player, "You cannot use a potion while stunned.", 255, 25, 25)
+		Return 0
+	EndIf
+	If ActorHasEffect(Player, "Paralyzed")
+		Output(Player, "You cannot use a potion while paralyzed.", 255, 25, 25)
+		Return 0
+	EndIf
+	If ActorHasEffect(Player, "Sleeping")
+		Output(Player, "You cannot use a potion while sleeping.", 255, 25, 25)
+		Return 0
+	EndIf
+	If HasItem(Player, PotionName$, 1) = 0
+		Output(Player, "You do not have a " + PotionName$ + ".", 255, 25, 25)
+		Return 0
+	EndIf
+	Return 1
+End Function
+
+Function RestorePotion(Player, PotionName$, StatName$, RestoreAmount)
+	If CanUsePotion(Player, PotionName$) = 0 Then Return
+	If RestoreAmount <= 0 Then Return
+
+	MaxValue = MaxAttribute(Player, StatName$)
+	If MaxValue <= 0 Then Return
+	CurrentValue = Attribute(Player, StatName$)
+	If CurrentValue >= MaxValue
+		Output(Player, "Your " + Lower(StatName$) + " is already full.", 255, 180, 100)
+		Return
+	EndIf
+
+	NewValue = CurrentValue + RestoreAmount
+	If NewValue > MaxValue Then NewValue = MaxValue
+	ActualRecovery = NewValue - CurrentValue
+
+	SetAttribute(Player, StatName$, NewValue)
+	GiveItem(Player, PotionName$, -1)
+	Output(Player, "You drink the " + PotionName$ + " and recover " + ActualRecovery + " " + Lower(StatName$) + ".", 100, 255, 150)
+End Function
+
+;effect potions
+Function InvulnPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Invulnerability", "Armor Bonus", 2, 300, "invincible", 0, 458)
+End Function
+
+Function StrengthPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Strength", "Strength", 5, 300, "stronger", 0, 450)
+End Function
+
+Function SpeedPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Speed", "Movement", 15, 300, "faster", 0, 449)
+End Function
+
+Function HastePotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Haste", "ATK Speed Bonus", 5, 300, "hasty", 0, 457)
+End Function
+
+Function LightnessPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Lightness", "Carry Weight Mod", 50, 300, "lighter", 0, 457)
+End Function
+
+Function InvisibilityPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Invisibility", "Stealth Mod", 50, 300, "hidden from sight", 0, 447)
+End Function
+
+Function HeroicPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Heroism", "Attack Bonus", 2, 300, "heroic", 0, 444)
+End Function
+
+Function FireResistPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Resist Fire", "Fire", 5, 300, "cooler", 1, 451)
+End Function
+
+Function ColdResistPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Resist Cold", "Frost", 5, 300, "warmer", 1, 443)
+End Function
+
+Function ShockResistPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Resist Shock", "Lightning", 5, 300, "less conductive", 1, 445)
+End Function
+
+Function MagicResistPotion()
+    Player = Actor()
+	UsePotion(Player, "Potion of Resist Magic", "Magical", 5, 300, "less magical", 1, 456)
+End Function
+
+
+
+;stat restore potions
+Function HealingPotion()
+	RestorePotion(Actor(), "Potion of Healing", "Health", Rand(1,6) + 1)
+End Function
+
+Function ManaPotion()
+	RestorePotion(Actor(), "Potion of Arcana", "Mana", Rand(1,4) + 1)
+End Function
+
+Function SpiritPotion()
+	RestorePotion(Actor(), "Potion of Divinity", "Spirit", Rand(1,3) + 1)
+End Function
