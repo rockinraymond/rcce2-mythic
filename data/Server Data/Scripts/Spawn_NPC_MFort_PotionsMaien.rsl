@@ -1,0 +1,26 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+
+Function Main()
+    
+    ;setup actor
+    NPC = Actor()
+    SetName(NPC, "Maien")
+    
+    SetActorGender(NPC,2)
+    SetActorClothes(NPC,3)
+    SetActorHair(NPC,2)
+    RotateActor(NPC, -180)
+
+
+    ;Stock Items
+    GiveItem(NPC, "Potion of Healing", 3)
+    GiveItem(NPC, "Potion of Arcana", 3)
+    GiveItem(NPC, "Potion of Divinity", 3)
+    GiveItem(NPC, "Potion of Speed", 1)
+    GiveItem(NPC, "Potion of Invulnerability", 1)
+    GiveItem(NPC, "Potion of Heroism", 1)
+    GiveItem(NPC, "Potion of Resist Fire", 1)
+    GiveItem(NPC, "Potion of Resist Cold", 1)
+
+End Function

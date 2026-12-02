@@ -24,6 +24,20 @@ Function Main()
             ChestXP = ChestXp + (250 * AmtOfJewelry)
         EndIf
 
+		;Chance of Dropping a potion
+		PotionDrop = Rand(1,100)
+		If (PotionDrop <= 20 + (ChestLevel * 5))   
+            AmtOfPotions = DropPotions(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
+            ChestXP = ChestXp + (300 * AmtOfPotions)
+        EndIf
+
+		;Chance of Dropping a Tome
+		TomeDrop = Rand(1,100)
+		If (TomeDrop <= 10 + (ChestLevel * 5))   
+            AmtOfTomes = DropTomes(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
+            ChestXP = ChestXp + (400 * AmtOfTomes)
+        EndIf
+
         ;Chance of Dropping a Magic Item
         MagicItemDrop = Rand(1,100)
         If (MagicItemDrop <= 35 + (ChestLevel * 5))   
@@ -147,6 +161,269 @@ Function DropJewelry(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
 						ItemName$ = "Ruby Amulet"
 					Case 4
 						ItemName$ = "Diamond Amulet"
+				End Select
+			EndIf
+        Output(Player, ItemName$ + " dropped on the ground!", 255, 255, 0)
+        Spawnitem(ItemName$,1,ChestZone$,ChestX,ChestY,ChestZ)
+        If PartyCount > 1
+            ; Send to each in turn
+            For Count = 1 to (PartyCount - 1) Step 1
+                Ac = PartyMember(Player, Count)
+                Output(Ac, ItemName$ + " dropped on the ground!", 255, 255, 0)                   
+            Next
+        EndIf                    
+    Next
+    Return DropAmt
+End Function
+
+Function DropPotions(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
+    PartyCount = CountPartyMembers(Player) + 1
+    
+    MaxAmt = ChestLevel - 1
+            If MaxAmt < 1
+                MaxAmt = 1
+            EndIf
+    DropAmt = Rand(1,MaxAmt)
+
+    For PotionCount = 1 to DropAmt Step 1
+        ItemName$ = ""
+        d6 = rand(1,6)
+			If (d6 >= 1) And (d6 <= 4) ;Restore Potions
+				d4 = rand(1,4)
+				Select d4
+					Case 1
+						ItemName$ = "Potion of Healing"
+					Case 2
+						ItemName$ = "Potion of Healing"
+					Case 3
+						ItemName$ = "Potion of Arcana"
+					Case 4
+						ItemName$ = "Potion of Divinity"
+				End Select
+			ElseIf (d6 >= 5) And ( d6 <= 6) ;BuffPotions
+				d12 = rand(1,12)
+				Select d12
+					Case 1
+						ItemName$ = "Potion of Heroism"
+					Case 2
+						ItemName$ = "Potion of Heroism"
+					Case 3
+						ItemName$ = "Potion of Invulnerability"
+					Case 4
+						ItemName$ = "Potion of Invisibility"
+					Case 5
+						ItemName$ = "Potion of Speed"
+					Case 6
+						ItemName$ = "Potion of Haste"
+					Case 7
+						ItemName$ = "Potion of Lightness"
+					Case 8
+						ItemName$ = "Potion of Strength"
+					Case 9
+						ItemName$ = "Potion of Resist Fire"
+					Case 10
+						ItemName$ = "Potion of Resist Cold"
+					Case 11
+						ItemName$ = "Potion of Resist Shock"
+					Case 12
+						ItemName$ = "Potion of Resist Magic"
+				End Select
+			EndIf
+        Output(Player, ItemName$ + " dropped on the ground!", 255, 255, 0)
+        Spawnitem(ItemName$,1,ChestZone$,ChestX,ChestY,ChestZ)
+        If PartyCount > 1
+            ; Send to each in turn
+            For Count = 1 to (PartyCount - 1) Step 1
+                Ac = PartyMember(Player, Count)
+                Output(Ac, ItemName$ + " dropped on the ground!", 255, 255, 0)                   
+            Next
+        EndIf                    
+    Next
+    Return DropAmt
+End Function
+
+Function DropTomes(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
+    PartyCount = CountPartyMembers(Player) + 1
+    
+    MaxAmt = ChestLevel - 2
+            If MaxAmt < 1
+                MaxAmt = 1
+            EndIf
+    DropAmt = Rand(1,MaxAmt)
+
+    For TomeCount = 1 to DropAmt Step 1
+		TomeLevel = Rand(1,ChestLevel)
+		ItemName$ = ""
+        d8 = rand(1,8)
+			If (d8 >= 1) And (d8 <= 4) ;Arcane Tomes
+				d10 = rand(1,10)
+				Select d10
+					Case 1
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Touch of Fire Tome"
+							Case 3
+								ItemName$ = "Fireball Tome"
+							Default
+								ItemName$ = "Touch of Cold Tome"
+						End Select
+					Case 2
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Weakness to Fire Tome"
+							Case 3
+								ItemName$ = "Lightning Bolt Tome"
+							Default
+								ItemName$ = "Magic Missile Tome"
+						End Select
+					Case 3
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Icicle Tome"
+							Case 3
+								ItemName$ = "Haste Tome"
+							Default
+								ItemName$ = "Shield Tome"
+						End Select
+					Case 4
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Open Lock Tome"
+							Case 3
+								ItemName$ = "Slow Tome"
+							Default
+								ItemName$ = "Detect Magic Tome"
+						End Select
+					Case 5
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Mirror Image Tome"
+							Case 3
+								ItemName$ = "Protect from Missiles Tome"
+							Default
+								ItemName$ = "Blinding Light Tome"
+						End Select
+					Case 6
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Web Tome"
+							Case 3
+								ItemName$ = "Weakness to Magic Tome"
+							Default
+								ItemName$ = "Charm Person Tome"
+						End Select
+					Case 7
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Invisibility Tome"
+							Case 3
+								ItemName$ = "Dispel Magic Tome"
+							Default
+								ItemName$ = "Sleep Tome"
+						End Select
+					Case 8
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Touch of Lightning Tome"
+							Case 3
+								ItemName$ = "Group Shield Tome"
+							Default
+								ItemName$ = "Feather Weight Tome"
+						End Select
+					Case 9
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Protect from Blades Tome"
+							Case 3
+								ItemName$ = "Group Invisibility Tome"
+							Default
+								ItemName$ = "Protect from Bludgeon Tome"
+						End Select
+					Case 10
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Weakness to Lightning Tome"
+							Case 3
+								ItemName$ = "Disarm Trap Tome"
+							Default
+								ItemName$ = "Weakness to Cold Tome"
+						End Select
+				End Select
+			ElseIf (d8 >= 5) And ( d6 <= 8) ;Divine Tomes
+				d8 = rand(1,8)
+				Select d8
+					Case 1
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Bless Tome"
+							Case 3
+								ItemName$ = "Condemn Tome"
+							Default
+								ItemName$ = "Cure Light Wounds Tome"
+						End Select
+					Case 2
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Charm Animal Tome"
+							Case 3
+								ItemName$ = "Remove Curse Tome"
+							Default
+								ItemName$ = "Smite Tome"
+						End Select
+					Case 3
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Spritual Hammer Tome"
+							Case 3
+								ItemName$ = "Striking Tome"
+							Default
+								ItemName$ = "Resist Cold Tome"
+						End Select
+					Case 4
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Find Traps Tome"
+							Case 3
+								ItemName$ = "Cure Disease Tome"
+							Default
+								ItemName$ = "Detect Evil Tome"
+						End Select
+					Case 5
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Resist Fire Tome"
+							Case 3
+								ItemName$ = "Cure Blindness Tome"
+							Default
+								ItemName$ = "Protect From Evil Tome"
+						End Select
+					Case 6
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Hold Person Tome"
+							Case 3
+								ItemName$ = "Cure Many Wounds Tome"
+							Default
+								ItemName$ = "Turn Undead Tome"
+						End Select
+					Case 7
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Silence Tome"
+							Case 3
+								ItemName$ = "Strengthen Animal Tome"
+							Default
+								ItemName$ = "Purify Food and Water Tome"
+						End Select
+					Case 8
+						Select TomeLevel
+							Case 2
+								ItemName$ = "Resist Lightning Tome"
+							Case 3
+								ItemName$ = "Slow Poison Tome"
+							Default
+								ItemName$ = "Bestow Courage Tome"
+						End Select
 				End Select
 			EndIf
         Output(Player, ItemName$ + " dropped on the ground!", 255, 255, 0)

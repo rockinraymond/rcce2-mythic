@@ -4,7 +4,7 @@ Using "RC_Core.rcm"
 Function Main()
 ;setattribute(actor(), "Armor Bonus", Rand(0,1))
 setattribute(actor(), "Attack Bonus", Rand(1,4))
-SetActorLevel(actor(), Rand(1,5))
+SetActorLevel(actor(), 1)
 ;setattribute(actor(), "Stealth Mod", 1)
 
 

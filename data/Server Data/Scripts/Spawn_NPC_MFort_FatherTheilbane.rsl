@@ -11,6 +11,8 @@ Function Main()
     
     
     SetActorClothes(NPC,2)
+    RotateActor(NPC, 90)
+
     ;SetActorHair(NPC,2)
 
 
@@ -40,8 +42,6 @@ Function Main()
     GiveItem(NPC, "Cure Many Wounds Tome", 1)
     GiveItem(NPC, "Strengthen Animal Tome", 1)
     GiveItem(NPC, "Slow Poison Tome", 1)
-
-
 
 
 
