@@ -317,7 +317,7 @@ Function Spell_BurningHands()
    
     SpellCost = 2
     ResourceName$ = "Mana"
-    SpellName$ = "Burning Hands"
+    SpellName$ = "Touch of Fire"
     
     DamageType$ = "Fire"
     BaseDamage = 6
@@ -336,7 +336,7 @@ Function Spell_FrostBite()
    
     SpellCost = 1
     ResourceName$ = "Mana"
-    SpellName$ = "Frozen Grasp"
+    SpellName$ = "Touch of Cold"
     
     DamageType$ = "Frost"
     BaseDamage = 6
@@ -355,7 +355,7 @@ Function Spell_ShockingTouch()
    
     SpellCost = 2
     ResourceName$ = "Mana"
-    SpellName$ = "Shocking Touch"
+    SpellName$ = "Touch of Lightning"
     
     DamageType$ = "Lightning"
     BaseDamage = 6

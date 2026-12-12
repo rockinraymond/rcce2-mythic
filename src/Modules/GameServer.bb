@@ -555,24 +555,29 @@ Function UpdateActorInstances(Broadcast)
 		EndIf
 	Next
 
-	; Recharging this frame?
-	Recharge = False
-	If MilliSecs() - LastSpellRecharge > 100
-		Recharge = True
-		LastSpellRecharge = MilliSecs()
-	EndIf
+	; Recharge timers use MilliSecs(), which can be negative after its signed counter wraps.
+	RechargeTime = MilliSecs()
+	If LastSpellRecharge = 0 Then LastSpellRecharge = RechargeTime
+	RechargeElapsed = RechargeTime - LastSpellRecharge
+	If RechargeElapsed > 100 Then LastSpellRecharge = RechargeTime
 
 	For AI.ActorInstance = Each ActorInstance
 		If AI\RuntimeID > -1
 			AInstance.AreaInstance = Object.AreaInstance(AI\ServerArea)
 
 			; Recharge spells
-			If Recharge = True
+			If RechargeElapsed > 100
 				For i = 0 To 999
-					If AI\SpellCharge[i] > 0 Then AI\SpellCharge[i] = AI\SpellCharge[i] - 100
+					If AI\SpellCharge[i] > 0
+						AI\SpellCharge[i] = AI\SpellCharge[i] - RechargeElapsed
+						If AI\SpellCharge[i] < 0 Then AI\SpellCharge[i] = 0
+					EndIf
 				Next
 				For i = 0 To 9
-					If AI\MemorisedSpellCharge[i] > 0 Then AI\MemorisedSpellCharge[i] = AI\MemorisedSpellCharge[i] - 100
+					If AI\MemorisedSpellCharge[i] > 0
+						AI\MemorisedSpellCharge[i] = AI\MemorisedSpellCharge[i] - RechargeElapsed
+						If AI\MemorisedSpellCharge[i] < 0 Then AI\MemorisedSpellCharge[i] = 0
+					EndIf
 				Next
 			EndIf
 

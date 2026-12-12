@@ -429,9 +429,9 @@ Function Spell_ResistSlash()
     SpellCost = 1
     CastingLevel = FindCastingLevel(Attribute(Player, "Arcane Casting"), ActorLevel(Player))
     ResourceName$ = "Mana"
-    SpellName$ = "Resist Slashing"
+    SpellName$ = "Protect from Blades"
     castingTime = 5
-    EffectName$ = SpellName$
+    EffectName$ = "Resist Slashing"
     EffectAttribute$ = "Edged"
     EffectValue = 2 + CastingLevel
     EffectDuration = 300
@@ -456,9 +456,9 @@ Function Spell_ResistBlunt()
     SpellCost = 1
     CastingLevel = FindCastingLevel(Attribute(Player, "Arcane Casting"), ActorLevel(Player))
     ResourceName$ = "Mana"
-    SpellName$ = "Resist Bludgeon"
+    SpellName$ = "Protect from Bludgeon"
     castingTime = 5
-    EffectName$ = SpellName$
+    EffectName$ = "Resist Bludgeon"
     EffectAttribute$ = "Blunt"
     EffectValue = 2 + CastingLevel
     EffectDuration = 300

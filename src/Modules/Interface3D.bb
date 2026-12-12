@@ -1376,16 +1376,29 @@ Function UpdateInterface()
 	UpdateCompass()
 
 	; Recharge spells
-	If MilliSecs() - LastSpellRecharge > 100
+	RechargeTime = MilliSecs()
+	If LastSpellRecharge = 0 Then LastSpellRecharge = RechargeTime
+	RechargeElapsed = RechargeTime - LastSpellRecharge
+	If RechargeElapsed > 100
 		For i = 0 To 999
-			If Me\SpellCharge[i] > 0 Then Me\SpellCharge[i] = Me\SpellCharge[i] - 100
-			If Me\SpellCharge[i] <= 0 Then UpdateActionBarIcons()
+			If Me\SpellCharge[i] > 0
+				Me\SpellCharge[i] = Me\SpellCharge[i] - RechargeElapsed
+				If Me\SpellCharge[i] <= 0
+					Me\SpellCharge[i] = 0
+					UpdateActionBarIcons()
+				EndIf
+			EndIf
 		Next
 		For i = 0 To 9
-			If Me\MemorisedSpellCharge[i] > 0 Then Me\MemorisedSpellCharge[i] = Me\MemorisedSpellCharge[i] - 100
-			If Me\MemorisedSpellCharge[i] <= 0 Then UpdateActionBarIcons()
+			If Me\MemorisedSpellCharge[i] > 0
+				Me\MemorisedSpellCharge[i] = Me\MemorisedSpellCharge[i] - RechargeElapsed
+				If Me\MemorisedSpellCharge[i] <= 0
+					Me\MemorisedSpellCharge[i] = 0
+					UpdateActionBarIcons()
+				EndIf
+			EndIf
 		Next
-		LastSpellRecharge = MilliSecs()
+		LastSpellRecharge = RechargeTime
 	EndIf
 
 	; Update spells window
