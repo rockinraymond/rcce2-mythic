@@ -1,0 +1,27 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+
+Function Main()
+
+;set level
+SetActorLevel(actor(), Rand(1,2))
+
+;set trap or lock
+TrapRoll = Rand(1,100)
+LockRoll = Rand(1,100)
+
+levelMod = 5 * ActorLevel(Actor())
+
+If (LockRoll < 45 + levelMod)
+    setattribute(actor(), "Armor Bonus", Rand(0,1))
+EndIf
+
+If (TrapRoll < 25 + levelMod)
+    setattribute(actor(), "Attack Bonus", Rand(0,4))
+EndIf
+;setattribute(actor(), "Stealth Mod", 1)
+
+
+
+
+End Function
