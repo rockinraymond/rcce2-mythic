@@ -6,6 +6,7 @@ Function Main()
     ;setup actor
     NPC = Actor()
     SetName(NPC, "Thelan")
+    SetTag(NPC, "Arcane Spells")
     setActorLevel(NPC, 4)
 
     

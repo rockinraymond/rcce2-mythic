@@ -6,6 +6,7 @@ Function Main()
     ;setup actor
     NPC = Actor()
     SetName(NPC, "Maien")
+    SetTag(NPC, "Potions")
     
     SetActorGender(NPC,2)
     SetActorClothes(NPC,3)

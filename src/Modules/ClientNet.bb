@@ -363,7 +363,7 @@ Function UpdateNetwork()
 							EndIf
 					; Body (Chest Armor)
 						Case "Z"
-							ChestArmorID = Asc(Right$(M\MessageData$, 1))
+							ChestArmorID = RCE_IntFromStr(Mid$(M\MessageData$, 4, 2))
 							; Repaint
 							If AI\Gender = 0
 								FaceTex = AI\Actor\MaleFaceIDs[AI\FaceTex]

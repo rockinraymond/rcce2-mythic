@@ -6,6 +6,7 @@ Function Main()
     ;setup actor
     NPC = Actor()
     SetName(NPC, "Tob")
+    SetTage(NPC, "Armor")
     
     ;Set to non-combat
     

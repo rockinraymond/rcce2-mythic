@@ -6,6 +6,8 @@ Function Main()
     ;setup actor
     NPC = Actor()
     SetName(NPC, "Jeroh")
+    SetTag(NPC, "General Goods")
+
     
     
     SetActorClothes(NPC,3)
@@ -18,8 +20,9 @@ Function Main()
     GiveItem(NPC, "Repair Hammer", 25)
     GiveItem(NPC, "Lockpick", 25)
     GiveItem(NPC, "Trap Disarming Kit", 5)
-
-
+    GiveItem(NPC, "Blue Robe", 1)
+    GiveItem(NPC, "Grey Robe", 1)
+    GiveItem(NPC, "White Robe", 1)
 
 
 

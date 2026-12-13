@@ -2271,9 +2271,9 @@ Function SendEquippedUpdate(A.ActorInstance)
 		Pa$ = Pa$ + RCE_StrFromInt$(A\Inventory\Items[SlotI_Chest]\Item\ID, 2)
 		;Update Body texture
 		If A\Gender = 0
-			BodyPa$ = "Z" + RCE_StrFromInt$(A\RuntimeID, 2) + Chr$(A\Inventory\Items[SlotI_Chest]\Item\MaleTexID)
+			BodyPa$ = "Z" + RCE_StrFromInt$(A\RuntimeID, 2) + RCE_StrFromInt$(A\Inventory\Items[SlotI_Chest]\Item\MaleTexID)
 		Else
-			BodyPa$ = "Z" + RCE_StrFromInt$(A\RuntimeID, 2) + Chr$(A\Inventory\Items[SlotI_Chest]\Item\FemaleTexID)
+			BodyPa$ = "Z" + RCE_StrFromInt$(A\RuntimeID, 2) + RCE_StrFromInt$(A\Inventory\Items[SlotI_Chest]\Item\FemaleTexID)
 		EndIf	
 	EndIf
 	If A\Inventory\Items[SlotI_Hat] <> Null

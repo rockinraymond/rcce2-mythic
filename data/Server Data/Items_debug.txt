@@ -1888,3 +1888,23 @@ Item Name: Potion of Resist Magic
 Value: 15000
 Rarity: 3
 
+Item ID: 378
+Item Name: Clerical Robe
+Value: 100
+Rarity: 1
+
+Item ID: 379
+Item Name: Blue Robe
+Value: 100
+Rarity: 1
+
+Item ID: 380
+Item Name: Grey Robe
+Value: 100
+Rarity: 1
+
+Item ID: 381
+Item Name: White Robe
+Value: 100
+Rarity: 1
+

@@ -519,6 +519,7 @@ Function GetArmourClass$(I.Item)
 		Case AC_Light : Return "Light"
 		Case AC_Medium : Return "Medium"
 		Case AC_Heavy : Return "Heavy"
+		Case AC_Clothing: Return "Clothing"
 	End Select
 	Return LanguageString$(LS_Unknown)
 

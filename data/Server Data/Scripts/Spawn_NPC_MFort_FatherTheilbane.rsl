@@ -7,6 +7,7 @@ Function Main()
     NPC = Actor()
     SetName(NPC, "Father Theilbane")
     setActorLevel(NPC, 6)
+    SetTag(NPC,"Clerical Spells")
 
     
     
@@ -18,6 +19,7 @@ Function Main()
 
     ;Stock Items
     GiveItem(NPC, "Holy Water", 10)
+    GiveItem(NPC, "Clerical Robe", 2)
     GiveItem(NPC, "Cure Light Wounds Tome", 1)
     GiveItem(NPC, "Smite Tome", 1)
     GiveItem(NPC, "Resist Cold Tome", 1)

@@ -6,6 +6,7 @@ Function Main()
     ;setup actor
     NPC = Actor()
     SetName(NPC, "Rugarr")
+    SetTage(NPC, "Weapons")
     
 
    
