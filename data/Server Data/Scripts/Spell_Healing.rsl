@@ -27,11 +27,9 @@ Function TouchHealSpell(Player, Target, SpellCost, ResourceName$, SpellName$, Ba
         Output(Player, "Not enough " + ResourceName$, 255, 0, 0)
         Return
     EndIf
-    SetAttribute(Player, ResourceName$, ResourceAmt - SpellCost)
-
     ZZRUNABILITYCOOLDOWN(Player, SpellName$)
     ;Particles and casting animation
-    AnimateActor(Player, "Cast Magic", 0.05, 1)
+    AnimateActor(Player, "Cast Magic", 0.01, 1)
     Output(Player, "Casting " + SpellName$, 200, 0, 255) 
 	AddActorEffect(Player, "Casting", "Movement", -100, 2,0)
     Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,20,0,SpellName$)
@@ -52,6 +50,7 @@ Function TouchHealSpell(Player, Target, SpellCost, ResourceName$, SpellName$, Ba
     SpellSuccess = Rand(1,20)
 
     If SpellSuccess <= SuccessChance
+        SetAttribute(Player, ResourceName$, Attribute(Player, ResourceName$) - SpellCost)
 
         If Target = Player
             Output(Target,  "You successfully cast " + SpellName$ + " on yourself!", 100, 255, 150)

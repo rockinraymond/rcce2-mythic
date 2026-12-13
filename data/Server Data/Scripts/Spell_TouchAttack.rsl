@@ -35,8 +35,6 @@ Function ModifyTouchSpell(Player, Target, SpellCost, ResourceName$, SpellName$, 
         Output(Player, "Not enough " + ResourceName$, 255, 0, 0)
         Return
     EndIf
-    SetAttribute(Player, ResourceName$, ResourceAmt - SpellCost)
-
     ZZRUNABILITYCOOLDOWN(Player, SpellName$)
     ;Particles and casting animation
     AnimateActor(Player, "Cast Magic", 0.05, 1)
@@ -60,6 +58,7 @@ Function ModifyTouchSpell(Player, Target, SpellCost, ResourceName$, SpellName$, 
     EndIf
 
     If SpellSuccess <= SuccessChance
+        SetAttribute(Player, ResourceName$, Attribute(Player, ResourceName$) - SpellCost)
         Output(Player, "You successfully cast " + SpellName$ + " on " + TargetName$ + "!",100, 255, 150)
         Output(Target, PlayerName$ + " successfully cast " + SpellName$ + " on you!", 100, 255, 150)
         

@@ -274,6 +274,8 @@ Function GiveFirstTimeItems(Player)
 ; Grant starter items when a skill is 10 above its race's starting value
     PlayerRace$ = Race(Player)
 
+    GiveItem(Player, "Bread", 5)
+
     If (PlayerRace$ = "Halfling") Or (PlayerRace$ = "Gnome")
         GrantSkillReward(Player, PlayerRace$, "Swords", "Short Sword", 1)
         GrantSkillReward(Player, PlayerRace$, "Axes", "Hand Axe", 1)
