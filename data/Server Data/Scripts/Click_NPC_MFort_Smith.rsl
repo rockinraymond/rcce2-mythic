@@ -1,0 +1,32 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+;General Store
+Function Main()
+	Player = Actor()
+	trader = ContextActor()
+	traderName$ = "Ruggar"
+	open = 1
+
+	D = OpenDialog(Player, trader, traderName$)
+	DialogOutput(Player, D, "Greetings friend, what brings you to my workshop?", 255, 255, 255)
+	
+	;Gives player Options
+	Repeat
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Nothing, goodbye", "|")
+
+		If (Result = 1) 
+			DialogOutput(Player, D, "The name is Ruggar, I run this smithy here, if you are looking for fresh steel you have come to the right place.", 255, 255, 255)
+		ElseIf (Result = 2)
+			DialogOutPut(Player, D, "I work for a livin! May not be as exicting as what you adventurers do but someone has to arm ya. If you are looking to purchase weapons I can set you up, talk to my assistant Tob if you are looking to buy armor.", 255, 255, 255)
+		ElseIF (Result = 3)
+			open = 0
+			opentrading(player,trader)
+		Else
+			open = 0
+		EndIf
+
+	Until open = 0
+	CloseDialog(Player, D)
+
+Return
+End Function

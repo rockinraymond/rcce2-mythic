@@ -5,7 +5,7 @@ Function Main()
     
     ;setup actor
     NPC = Actor()
-    SetName(NPC, "Father Theilbane")
+    SetName(NPC, "Father Thelbain")
     setActorLevel(NPC, 6)
     SetTag(NPC,"Clerical Spells")
 

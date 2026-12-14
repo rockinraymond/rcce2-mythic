@@ -1,0 +1,31 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+;General Store
+Function Main()
+	Player = Actor()
+	trader = ContextActor()
+	open = 1
+
+	D = OpenDialog(Player, trader, "Thelan")
+	DialogOutput(Player, D, "Oh hello there...what brings you to such a knowledgeable individual such as myself?", 255, 255, 255)
+	
+	;Gives player Options
+	Repeat
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Nothing, goodbye", "|")
+
+		If (Result = 1) 
+			DialogOutput(Player, D, "Why I am Thelan Taramedes, Magic User and retired adventurer. Yes I sure have seen my share of danger, but these days I spend most of my time in the books.", 255, 255, 255)
+		ElseIf (Result = 2)
+			DialogOutPut(Player, D, "Hmmm a very direct question I'd say. I have amassed quite a collection of arcane works through my years adventuring, only recently after retiring have I had a chance to study most of them. I may be interested in parting with some of my collection as well if there is interest, for the right price of course.", 255, 255, 255)
+		ElseIF (Result = 3)
+			open = 0
+			opentrading(player,trader)
+		Else
+			open = 0
+		EndIf
+
+	Until open = 0
+	CloseDialog(Player, D)
+
+Return
+End Function

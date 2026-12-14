@@ -78,13 +78,13 @@ Function CreateDialog(Title$, A.ActorInstance, ScriptHandle, BackgroundTexID = 6
 	D\ActorInstance = A
 	D\ScriptHandle = ScriptHandle
 	If BackgroundTexID < 65535
-		D\Win = GY_CreateWindow(Title$, 0.02, 0.15, 0.32, 0.5, True, False, True, GetTexture(BackgroundTexID), False)
+		D\Win = GY_CreateWindow(Title$, 0.02, 0.15, 0.41, 0.5, True, False, True, GetTexture(BackgroundTexID), False)
 	Else
-		D\Win = GY_CreateWindow(Title$, 0.02, 0.15, 0.32, 0.5, True, False, True)
+		D\Win = GY_CreateWindow(Title$, 0.02, 0.15, 0.41, 0.5, True, False, True)
 	EndIf
 	Y# = 0.07
 	For i = 0 To 13
-		D\TextLines[i] = GY_CreateLabel(D\Win, 0.02, Y#, String$(" ", 75)) ;75
+		D\TextLines[i] = GY_CreateLabel(D\Win, 0.02, Y#, String$(" ", 125)) ;75
 		GY_UpdateLabel(D\TextLines[i], "")
 		GY_DropGadget(D\TextLines[i])
 		Y# = Y# + 0.05

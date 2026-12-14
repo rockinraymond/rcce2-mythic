@@ -1,0 +1,31 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+;General Store
+Function Main()
+	Player = Actor()
+	trader = ContextActor()
+	open = 1
+
+	D = OpenDialog(Player, trader, "Father Thelbain")
+	DialogOutput(Player, D, "Greetings traveller, Tah bless you.", 255, 255, 255)
+	
+	;Gives player Options
+	Repeat
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Nothing, goodbye", "|")
+
+		If (Result = 1) 
+			DialogOutput(Player, D, "I am Father Thelbane, I am the pastor of this Reformed Church of Tah.", 255, 255, 255)
+		ElseIf (Result = 2)
+			DialogOutPut(Player, D, "I run the church here in Morgansfort, we may look like a small establishment but Tah still finds many ways to keep me busy. I can also provide religous supplies and texts for those interested for a reasonable donation to the church.", 255, 255, 255)
+		ElseIF (Result = 3)
+			open = 0
+			opentrading(player,trader)
+		Else
+			open = 0
+		EndIf
+
+	Until open = 0
+	CloseDialog(Player, D)
+
+Return
+End Function
