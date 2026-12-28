@@ -24,11 +24,18 @@ Function Main()
     ElseIf Race(Mob) = "Goblin"
         GiveItem(Mob, "Short Spear", 1)
     ElseIf Race(Mob) = "Hobgoblin"
-        GiveItem(Mob, "Short Sword", 1)
+        GiveItem(Mob, "Long Spear", 1)
     ElseIf Race(Mob) = "Gnoll"
         GiveItem(Mob, "Battle Axe", 1)
     ElseIf Race(Mob) = "Bugbear"
         GiveItem(Mob, "Morning Star", 1)
+    ElseIf Race(Mob) = "Bandit"
+        Select Rand(1,2)
+            case 1
+            GiveItem(Mob, "Short Sword", 1)
+            case 2
+            GiveItem(Mob, "Hand Axe", 1)
+        End Select
     ElseIf Race(Mob) = "Dwarf"
         SETATTRIBUTE(Mob, "Strength", 12)
         SETATTRIBUTE(Mob, "Toughness", 14)

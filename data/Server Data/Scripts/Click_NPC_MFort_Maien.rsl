@@ -17,7 +17,7 @@ Function Main()
 		If (Result = 1) 
 			DialogOutput(Player, D, "My name is Maien Brai, very nice to meet you.", 255, 255, 255)
 		ElseIf (Result = 2)
-			DialogOutPut(Player, D, "I am a herbalist, spending most of my time studying different plants and ingrediants to see what effects they have on our bodies. I also keep a small stock of my brews for sale for those who are interested.", 255, 255, 255)
+			DialogOutPut(Player, D, "I am a herbalist, spending most of my time studying different plants and ingredients to see what effects they have on our bodies. I also keep a small stock of my brews for sale for those who are interested.", 255, 255, 255)
 		ElseIF (Result = 3)
 			open = 0
 			opentrading(player,trader)
