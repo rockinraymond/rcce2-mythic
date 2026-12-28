@@ -1,0 +1,189 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	Player = Actor()
+	Hireling = ContextActor()
+	HirelingName$ = Name(Hireling)
+	Dialog = OpenDialog(Player, Hireling, HirelingName$)
+	If ActorLeader(Hireling) = Player
+		DialogOutput(Player, Dialog, "Hey, " + Name(Player) + ". What can I do for you?", 255, 255, 255)
+	ElseIf ActorLeader(Hireling) > 0
+		DialogOutput(Player, Dialog, "Hello. I'd help, but I'm already working for someone.", 255, 255, 255)
+	Else
+		DialogOutput(Player, Dialog, "Hey there. Looking for a little help on the road?", 255, 255, 255)
+	EndIf
+	Open = 1
+
+	Repeat
+		Leader = ActorLeader(Hireling)
+		If Leader = Player
+			Result = DialogInput(Player, Dialog, "Who are you?|What do you do?|Wait here|Come along|End your service|Goodbye", "|")
+		ElseIf Leader > 0
+			Result = DialogInput(Player, Dialog, "Who are you?|What do you do?|Goodbye", "|")
+		Else
+			Result = DialogInput(Player, Dialog, "Who are you?|What do you do?|Join me (50 gold)|Goodbye", "|")
+		EndIf
+
+		If Result = 1
+			DialogOutput(Player, Dialog, HirelingIntroduction$(Hireling), 255, 255, 255)
+		ElseIf Result = 2
+			If ActorLeader(Hireling) = Player
+				DialogOutput(Player, Dialog, "Just point me where you need me.", 255, 255, 255)
+			ElseIf ActorLeader(Hireling) > 0
+				DialogOutput(Player, Dialog, "I'd tell you more, but I'm already spoken for. Maybe another time.", 255, 255, 255)
+			Else
+				DialogOutput(Player, Dialog, HirelingDescription$(Hireling), 255, 255, 255)
+			EndIf
+		ElseIf ActorLeader(Hireling) = Player And Result = 3
+			SetActorAIState(Hireling, 7)
+			DialogOutput(Player, Dialog, "All right, I'll wait here. Come back when you're ready.", 255, 255, 255)
+		ElseIf ActorLeader(Hireling) = Player And Result = 4
+			SetActorAIState(Hireling, 5)
+			DialogOutput(Player, Dialog, "Right behind you.", 255, 255, 255)
+		ElseIf ActorLeader(Hireling) = Player And Result = 5
+			SetLeader(Hireling, 0)
+			DialogOutput(Player, Dialog, "Understood. It's been a good run - safe travels.", 255, 255, 255)
+			Open = 0
+		ElseIf ActorLeader(Hireling) = 0 And Result = 3
+			HireNPC(Player, Hireling, Dialog)
+		Else
+			Open = 0
+		EndIf
+	Until Open = 0
+
+	CloseDialog(Player, Dialog)
+End Function
+
+Function HireNPC(Player, Hireling, Dialog)
+	HireCost = 5000
+	If Money(Player) < HireCost
+		DialogOutput(Player, Dialog, "I'd be glad to join, but I need 50 gold up front.", 255, 100, 100)
+		Return
+	EndIf
+
+	CharismaBonus = AbilityBonus(Attribute(Player, "Charisma"))
+	MaxFollowers = 2 + CharismaBonus
+	If MaxFollowers < 0 Then MaxFollowers = 0
+	CurrentFollowers = CountNonImageFollowers(Player)
+	If CurrentFollowers >= MaxFollowers
+		DialogOutput(Player, Dialog, "You already have as much help as you can manage. With your Charisma, you can lead " + MaxFollowers + " followers.", 255, 100, 100)
+		Return
+	EndIf
+
+	ChangeMoney(Player, -HireCost)
+	SetLeader(Hireling, Player)
+	DialogOutput(Player, Dialog, "It's a deal. I'll keep pace with you. (50 gold paid.)", 100, 255, 100)
+End Function
+
+Function CountNonImageFollowers(Player)
+	FollowerCount = ActorPets(Player)
+	MirrorImageCount = 0
+	PlayerActorID = ActorIDFromInstance(Player)
+	First = FirstActorInZone(ActorZone(Player), ActorZoneInstance(Player))
+	If First > 0
+		Current = First
+		Repeat
+			If ActorLeader(Current) = Player And ActorIsHuman(Current) = 0
+				If ActorIDFromInstance(Current) = PlayerActorID And Name(Current) = Name(Player) And MaxAttribute(Current, "Health") = 1
+					MirrorImageCount = MirrorImageCount + 1
+				EndIf
+			EndIf
+			Current = NextActorInZone(Current)
+		Until Current = First
+	EndIf
+
+	FollowerCount = FollowerCount - MirrorImageCount
+	If FollowerCount < 0 Then FollowerCount = 0
+	Return FollowerCount
+End Function
+
+Function HirelingIntroduction$(Hireling)
+	Select Upper(Name(Hireling))
+	Case "DARION"
+		Return "I make a habit of standing between trouble and other people. Trouble's had the better career so far."
+	Case "MORNINGSTAR"
+		Return "I was promised danger, excitement, and a little admiration. So far, only one of those has shown up."
+	Case "APOQULIS"
+		Return "I've found listening helps. People often explain exactly how they're about to get themselves killed."
+	Case "BARTHAL"
+		Return "No use dressing things up. It's a bad road, and that thing over there wants us dead. Shall we?"
+	Case "LUCAS"
+		Return "I like a good puzzle. Most traps are puzzles with poor manners."
+	Case "BORK"
+		Return "I don't know fancy words, just tell me what needs hitting."
+	Case "THORUS"
+		Return "Had beans for breakfast. If something clears the road, don't ask whether it's me or the enemy."
+	Case "AURA"
+		Return "Take a breath. Panic wastes air, and we'll need that for running later."
+	Default
+		Return "I've been on the road long enough to know trouble rarely announces itself."
+	End Select
+End Function
+
+Function HirelingDescription$(Hireling)
+	Select Upper(Name(Hireling))
+	Case "DARION"
+		Return "Stay behind me when the blades come out. Heroic last stands cost extra. Kidding. Mostly."
+	Case "MORNINGSTAR"
+		Return "I have excellent aim. You have excellent timing for standing exactly where I need to shoot."
+	Case "APOQULIS"
+		Return "I keep a cool head and lend a hand. Both are useful; neither seems to earn a decent wage."
+	Case "BARTHAL"
+		Return "I don't waste supplies. If a sharp point will solve it, there's no need for a long speech."
+	Case "LUCAS"
+		Return "A little misdirection helps. People rarely notice the trap when they're busy congratulating themselves."
+	Case "BORK"
+		Return "You point. I hit. Then we eat. Best plan I've heard all day."
+	Case "THORUS"
+		Return "If trouble comes, I'll stand my ground. If it gets too big, I'll stand behind you and call you a brave bastard. That's leadership."
+	Case "AURA"
+		Return "I'll keep spirits up. It's hard to march through mud while everyone's busy predicting their own funeral."
+	Default
+		Return "I do my part, keep my word, and try not to make a hard day harder."
+	End Select
+End Function
+
+Function AbilityBonus(SkillLevel%)
+	Select SkillLevel
+	Case 3
+		Return -3
+	Case 4
+		Return -2
+	Case 5
+		Return -2
+	Case 6
+		Return -1
+	Case 7
+		Return -1
+	Case 8
+		Return -1
+	Case 13
+		Return 1
+	Case 14
+		Return 1
+	Case 15
+		Return 1
+	Case 16
+		Return 2
+	Case 17
+		Return 2
+	Case 18
+		Return 3
+	Case 19
+		Return 3
+	Case 20
+		Return 4
+	Case 21
+		Return 4
+	Case 22
+		Return 4
+	Case 23
+		Return 4
+	Case 24
+		Return 4
+	Case 25
+		Return 5
+	Default
+		Return 0
+	End Select
+End Function

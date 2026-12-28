@@ -1,0 +1,7 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	Player = Actor()
+	Hireling = ContextActor()
+	ThreadExecute("Click_NPC_Hireling_Common", "Main", Player, Hireling)
+End Function

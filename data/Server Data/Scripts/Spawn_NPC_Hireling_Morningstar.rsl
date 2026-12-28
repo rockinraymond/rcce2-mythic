@@ -1,0 +1,19 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	NPC = Actor()
+	SetName(NPC, "Morningstar")
+	SetAttribute(NPC, "Strength", 15)
+	SetAttribute(NPC, "Intelligence", 14)
+	SetAttribute(NPC, "Wisdom", 12)
+	SetAttribute(NPC, "Dexterity", 7)
+	SetAttribute(NPC, "Constitution", 7)
+	SetAttribute(NPC, "Charisma", 15)
+	SetAttribute(NPC, "Armor Bonus", 15)
+	SetMaxAttribute(NPC, "Health", 5)
+	SetAttribute(NPC, "Health", 5)
+	GiveItem(NPC, "Short Bow", 1)
+	GiveItem(NPC, "Chainmail Armor", 1)
+	
+	ChangeMoney(NPC, 300)
+End Function

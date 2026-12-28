@@ -1,0 +1,18 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	NPC = Actor()
+	SetName(NPC, "Darion")
+	SetAttribute(NPC, "Strength", 16)
+	SetAttribute(NPC, "Intelligence", 9)
+	SetAttribute(NPC, "Wisdom", 8)
+	SetAttribute(NPC, "Dexterity", 13)
+	SetAttribute(NPC, "Constitution", 13)
+	SetAttribute(NPC, "Charisma", 11)
+	SetAttribute(NPC, "Armor Bonus", 16)
+	SetMaxAttribute(NPC, "Health", 6)
+	SetAttribute(NPC, "Health", 6)
+	GiveItem(NPC, "Long Sword", 1)
+	GiveItem(NPC, "Chainmail Armor", 1)
+	ChangeMoney(NPC, 700)
+End Function

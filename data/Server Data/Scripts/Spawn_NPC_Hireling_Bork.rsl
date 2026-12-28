@@ -1,0 +1,18 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	NPC = Actor()
+	SetName(NPC, "Bork")
+	SetAttribute(NPC, "Strength", 17)
+	SetAttribute(NPC, "Intelligence", 5)
+	SetAttribute(NPC, "Wisdom", 6)
+	SetAttribute(NPC, "Dexterity", 11)
+	SetAttribute(NPC, "Constitution", 15)
+	SetAttribute(NPC, "Charisma", 9)
+	SetAttribute(NPC, "Armor Bonus", 13)
+	SetMaxAttribute(NPC, "Health", 6)
+	SetAttribute(NPC, "Health", 6)
+	GiveItem(NPC, "Battle Axe", 1)
+	GiveItem(NPC, "Leather Armor", 1)
+	ChangeMoney(NPC, 1400)
+End Function

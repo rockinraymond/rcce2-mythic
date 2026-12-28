@@ -1,0 +1,18 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	NPC = Actor()
+	SetName(NPC, "Apoqulis")
+	SetAttribute(NPC, "Strength", 13)
+	SetAttribute(NPC, "Intelligence", 11)
+	SetAttribute(NPC, "Wisdom", 13)
+	SetAttribute(NPC, "Dexterity", 9)
+	SetAttribute(NPC, "Constitution", 16)
+	SetAttribute(NPC, "Charisma", 16)
+	SetAttribute(NPC, "Armor Bonus", 15)
+	SetMaxAttribute(NPC, "Health", 6)
+	SetAttribute(NPC, "Health", 6)
+	GiveItem(NPC, "Mace", 1)
+	GiveItem(NPC, "Chainmail Armor", 1)
+	ChangeMoney(NPC, 800)
+End Function
