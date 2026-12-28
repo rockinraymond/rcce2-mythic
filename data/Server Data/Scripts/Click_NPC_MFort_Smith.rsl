@@ -12,7 +12,7 @@ Function Main()
 	
 	;Gives player Options
 	Repeat
-		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Nothing, goodbye", "|")
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Can you repair my equipment?|Nothing, goodbye", "|")
 
 		If (Result = 1) 
 			DialogOutput(Player, D, "The name is Ruggar, I run this smithy here, if you are looking for fresh steel you have come to the right place.", 255, 255, 255)
@@ -21,6 +21,8 @@ Function Main()
 		ElseIF (Result = 3)
 			open = 0
 			opentrading(player,trader)
+		ElseIf (Result = 4)
+			RepairAllWornEquipment(Player, D)
 		Else
 			open = 0
 		EndIf
@@ -29,4 +31,134 @@ Function Main()
 	CloseDialog(Player, D)
 
 Return
+End Function
+
+Function RepairAllWornEquipment(Player, D)
+	Weapon = ActorWeapon(Player)
+	Shield = ActorShield(Player)
+	Chest = ActorChest(Player)
+	Hat = ActorHat(Player)
+	Legs = ActorLegs(Player)
+	Hands = ActorHands(Player)
+	Feet = ActorFeet(Player)
+	Belt = ActorBelt(Player)
+
+	TotalDamage = 0
+	If Weapon > 0 And ItemHealth(Weapon) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Weapon))
+	If Shield > 0 And ItemHealth(Shield) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Shield))
+	If Chest > 0 And ItemHealth(Chest) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Chest))
+	If Hat > 0 And ItemHealth(Hat) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Hat))
+	If Legs > 0 And ItemHealth(Legs) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Legs))
+	If Hands > 0 And ItemHealth(Hands) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Hands))
+	If Feet > 0 And ItemHealth(Feet) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Feet))
+	If Belt > 0 And ItemHealth(Belt) < 100 Then TotalDamage = TotalDamage + (100 - ItemHealth(Belt))
+
+	If TotalDamage = 0
+		DialogOutput(Player, D, "All of your worn equipment is already in good condition.", 255, 255, 255)
+		Return
+	EndIf
+
+	CharismaBonus = AbilityBonus(Attribute(Player, "Charisma"))
+	CostPerDamage = 10 - CharismaBonus
+	If CostPerDamage < 1 Then CostPerDamage = 1
+	RepairCost = TotalDamage * CostPerDamage
+	GoldCoins = Int(RepairCost / 100)
+	RemainingCost = RepairCost - (GoldCoins * 100)
+	SilverCoins = Int(RemainingCost / 10)
+	CopperCoins = RemainingCost - (SilverCoins * 10)
+	RepairCostText$ = ""
+	If GoldCoins > 0 Then RepairCostText$ = GoldCoins + " gold pieces"
+	If SilverCoins > 0
+		If GoldCoins > 0
+			If CopperCoins > 0
+				RepairCostText$ = RepairCostText$ + ", "
+			Else
+				RepairCostText$ = RepairCostText$ + " and "
+			EndIf
+		EndIf
+		RepairCostText$ = RepairCostText$ + SilverCoins + " silver pieces"
+	EndIf
+	If CopperCoins > 0
+		If GoldCoins > 0 Or SilverCoins > 0
+			If GoldCoins > 0 And SilverCoins > 0
+				RepairCostText$ = RepairCostText$ + ", and "
+			Else
+				RepairCostText$ = RepairCostText$ + " and "
+			EndIf
+		EndIf
+		RepairCostText$ = RepairCostText$ + CopperCoins + " copper pieces"
+	EndIf
+	DialogOutput(Player, D, "Repairing all worn equipment will cost " + RepairCostText$ + ".", 255, 255, 255)
+
+	If Money(Player) < RepairCost
+		DialogOutput(Player, D, "You do not have enough money for these repairs.", 255, 100, 100)
+		DialogInput(Player, D, "Okay", "|")
+		Return
+	EndIf
+
+	Result = DialogInput(Player, D, "Repair all|Cancel", "|")
+	If Result <> 1 Then Return
+
+	If Money(Player) < RepairCost
+		DialogOutput(Player, D, "You no longer have enough money for these repairs.", 255, 100, 100)
+		Return
+	EndIf
+
+	ChangeMoney(Player, -RepairCost)
+	If Weapon > 0 And ItemHealth(Weapon) < 100 Then SetItemHealth(Weapon, 100)
+	If Shield > 0 And ItemHealth(Shield) < 100 Then SetItemHealth(Shield, 100)
+	If Chest > 0 And ItemHealth(Chest) < 100 Then SetItemHealth(Chest, 100)
+	If Hat > 0 And ItemHealth(Hat) < 100 Then SetItemHealth(Hat, 100)
+	If Legs > 0 And ItemHealth(Legs) < 100 Then SetItemHealth(Legs, 100)
+	If Hands > 0 And ItemHealth(Hands) < 100 Then SetItemHealth(Hands, 100)
+	If Feet > 0 And ItemHealth(Feet) < 100 Then SetItemHealth(Feet, 100)
+	If Belt > 0 And ItemHealth(Belt) < 100 Then SetItemHealth(Belt, 100)
+
+	DialogOutput(Player, D, "All worn equipment has been repaired.", 255, 255 , 100 )
+
+	End Function
+
+Function AbilityBonus(SkillLevel%)
+	Select SkillLevel
+	Case 3
+		Return -3
+	Case 4
+		Return -2
+	Case 5
+		Return -2
+	Case 6
+		Return -1
+	Case 7
+		Return -1
+	Case 8
+		Return -1
+	Case 13
+		Return 1
+	Case 14
+		Return 1
+	Case 15
+		Return 1
+	Case 16
+		Return 2
+	Case 17
+		Return 2
+	Case 18
+		Return 3
+	Case 19
+		Return 3
+	Case 20
+		Return 4
+	Case 21
+		Return 4
+	Case 22
+		Return 4
+	Case 23
+		Return 4
+	Case 24
+		Return 4
+	Case 25
+		Return 5
+	Default
+		Return 0
+	End Select
 End Function
