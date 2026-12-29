@@ -32,69 +32,105 @@ Function Main()
 		DialogOutput(Player, D, "What would you like to do?", 255, 255, 255)
 
 		Options$ = ""
+		OptionNumber = 0
+		PickLockOption = 0
+		FollowerPickLockOption = 0
+		OpenChestOption = 0
+		DisarmTrapOption = 0
+		FollowerDisarmTrapOption = 0
+		SearchForTrapOption = 0
+		FollowerSearchForTrapOption = 0
+		LockpickFollower = 0
+		TrapFollower = 0
+
 		If ChestLock > 0
+			OptionNumber = OptionNumber + 1
+			PickLockOption = OptionNumber
 			Options$ = Options$ + "Pick Lock|"
+			LockpickFollower = BestSkilledFollower(Player, Chest, "Lockpicking")
+			If LockpickFollower > 0
+				OptionNumber = OptionNumber + 1
+				FollowerPickLockOption = OptionNumber
+				Options$ = Options$ + "Ask " + Name(LockpickFollower) + " to pick the lock|"
+			EndIf
 		Else
+			OptionNumber = OptionNumber + 1
+			OpenChestOption = OptionNumber
 			Options$ = Options$ + "Open|"
 		EndIf
 
-		If (DiscoveredTrap > 0)
+		If DiscoveredTrap > 0
 			If ChestTrap > 0
+				OptionNumber = OptionNumber + 1
+				DisarmTrapOption = OptionNumber
 				Options$ = Options$ + "Disarm Trap|"
+				TrapFollower = BestSkilledFollower(Player, Chest, "Trap Disarming")
+				If TrapFollower > 0
+					OptionNumber = OptionNumber + 1
+					FollowerDisarmTrapOption = OptionNumber
+					Options$ = Options$ + "Ask " + Name(TrapFollower) + " to disarm the trap|"
+				EndIf
 			EndIf
 		Else
+			OptionNumber = OptionNumber + 1
+			SearchForTrapOption = OptionNumber
 			Options$ = Options$ + "Search for Traps|"
+			TrapFollower = BestSkilledFollower(Player, Chest, "Trap Disarming")
+			If TrapFollower > 0
+				OptionNumber = OptionNumber + 1
+				FollowerSearchForTrapOption = OptionNumber
+				Options$ = Options$ + "Ask " + Name(TrapFollower) + " to search for traps|"
+			EndIf
 		EndIf
 
 		Options$ = Options$ + "Close"
-		
 		Result = DialogInput(Player, D, Options$, "|")
-			
-		If Result = 1
-			If ChestLock > 0
-				If EquipmentCheck(Player) = 1
-					If (Rand(1,3) = 1) And (ChestTrap > 0)
-						DialogClosed = TriggerTrap(Player,Chest,D)
-					Else
-						If HasItem(Player, "Lockpick", 1)
-							DialogClosed = PickLock(Player, Chest, D)
-						Else
-							DialogOutput(Player, D, "You do not have any lock picks!", 255, 150, 0)
-						EndIf
-					EndIf
+
+		If Result = PickLockOption And PickLockOption > 0
+			If EquipmentCheck(Player) = 1
+				If (Rand(1,3) = 1) And (ChestTrap > 0)
+					DialogClosed = TriggerTrap(Player, Player, Chest, D)
+				ElseIf HasItem(Player, "Lockpick", 1)
+					DialogClosed = PickLock(Player, Chest, D, Player)
 				Else
-					DialogOutput(Player, D, "Your worn equipment prevents you from picking locks!", 255, 150, 0)
+					DialogOutput(Player, D, "You do not have any lock picks!", 255, 150, 0)
 				EndIf
 			Else
-				If (Rand(1,3) = 1) And (ChestTrap > 0)
-					DialogClosed = TriggerTrap(Player,Chest,D)
-				Else
-					DialogClosed = 1
-					ChestIsOpen = 1
-				EndIf
+				DialogOutput(Player, D, "Your worn equipment prevents you from picking locks!", 255, 150, 0)
 			EndIf
-		ElseIf Result = 2
-				If (DiscoveredTrap > 0)
-					If (ChestTrap < 1)
-						DialogClosed = 1
-					Else
-						If EquipmentCheck(Player, 1) = 1
-							If HasItem(Player, "Trap Disarming Kit", 1)
-								DialogClosed = DisarmTrap(Player, Chest, D)
-							Else
-								DialogOutput(Player, D, "You do not have the tools needed to disarm traps!", 255, 150, 0)
-							EndIf
-						Else
-							DialogOutput(Player, D, "Your worn equipment prevents you from disarming traps!", 255, 150, 0)
-						EndIf
-					EndIf
+		ElseIf Result = FollowerPickLockOption And FollowerPickLockOption > 0
+			If (Rand(1,3) = 1) And (ChestTrap > 0)
+				DialogClosed = TriggerTrap(Player, LockpickFollower, Chest, D)
+			Else
+				DialogClosed = PickLock(Player, Chest, D, LockpickFollower)
+			EndIf
+		ElseIf Result = OpenChestOption And OpenChestOption > 0
+			If (Rand(1,3) = 1) And (ChestTrap > 0)
+				DialogClosed = TriggerTrap(Player, Player, Chest, D)
+			Else
+				DialogClosed = 1
+				ChestIsOpen = 1
+			EndIf
+		ElseIf Result = DisarmTrapOption And DisarmTrapOption > 0
+			If EquipmentCheck(Player, 1) = 1
+				If HasItem(Player, "Trap Disarming Kit", 1)
+					DialogClosed = DisarmTrap(Player, Chest, D, Player)
 				Else
-					If EquipmentCheck(Player, 1) = 1
-						DialogClosed = SearchForTrap(Player, Chest, D)
-					Else
-						DialogOutput(Player, D, "Your worn equipment prevents you from searching for traps!", 255, 150, 0)
-					EndIf
+					DialogOutput(Player, D, "You do not have the tools needed to disarm traps!", 255, 150, 0)
 				EndIf
+			Else
+				DialogOutput(Player, D, "Your worn equipment prevents you from disarming traps!", 255, 150, 0)
+			EndIf
+		ElseIf Result = FollowerDisarmTrapOption And FollowerDisarmTrapOption > 0
+			DialogClosed = DisarmTrap(Player, Chest, D, TrapFollower)
+		ElseIf Result = SearchForTrapOption And SearchForTrapOption > 0
+			If EquipmentCheck(Player, 1) = 1
+				DialogClosed = SearchForTrap(Player, Chest, D, Player)
+			Else
+				DialogOutput(Player, D, "Your worn equipment prevents you from searching for traps!", 255, 150, 0)
+			EndIf
+		ElseIf Result = FollowerSearchForTrapOption And FollowerSearchForTrapOption > 0
+			DialogClosed = SearchForTrap(Player, Chest, D, TrapFollower)
 		Else
 			DialogClosed = 1
 		EndIf
@@ -122,143 +158,164 @@ Return
 
 End Function
 
-Function PickLock(Player, Chest, D)
-
-	PlayerLockPickSkill = Attribute(Player, "Lockpicking")
-	PlayerDexMod = AbilityBonus(Attribute(Player, "Dexterity")) * 5
+Function PickLock(Player, Chest, D, ActionActor)
+	LockPickSkill = Attribute(ActionActor, "Lockpicking")
+	DexterityMod = AbilityBonus(Attribute(ActionActor, "Dexterity")) * 5
 	ChestLevelMod = ActorLevel(Chest) * 5
+	PickChance = LockPickSkill - ChestLevelMod
 
-	PickChance = PlayerLockPickSkill - ChestLevelMod
-
-	DialogOutput(Player, D, "You try picking the lock...", 255, 255, 255)
-	;create progress bar
-	lockPickTime = (100 - PlayerLockPickSkill) + ChestLevelMod - PlayerDexMod
-	Bar = CreateProgressBar(Player,100,255,0,.4,.8,.2,.04,lockPickTime,0,"Lock Picking")
+	If ActionActor = Player
+		DialogOutput(Player, D, "You try picking the lock...", 255, 255, 255)
+	Else
+		DialogOutput(Player, D, Name(ActionActor) + " tries picking the lock...", 255, 255, 255)
+	EndIf
+	LockPickTime = (100 - LockPickSkill) + ChestLevelMod - DexterityMod
+	Bar = CreateProgressBar(Player,100,255,0,.4,.8,.2,.04,LockPickTime,0,"Lock Picking")
 	Repeat
-	UpdateProgressBar(Player,bar,i)
-    DoEvents(100)
-    i =  i + 1
-    If(Attribute(Player, "Health") < 0)
-        Output(Player, "You cannot pick locks when you are dead",255, 255, 0)
-        DeleteProgressBar(Player,Bar)
-        Return 1
-    EndIf
-	Until i = lockPickTime
+		UpdateProgressBar(Player,Bar,I)
+		DoEvents(100)
+		I = I + 1
+		If Attribute(Player, "Health") < 0
+			Output(Player, "You cannot pick locks when you are dead",255, 255, 0)
+			DeleteProgressBar(Player,Bar)
+			Return 1
+		EndIf
+	Until I = LockPickTime
 	DeleteProgressBar(Player,Bar)
 
-	;roll for success
-	PickRoll = Rand(1,100) - PlayerDexMod
-
-	;pass or fail
+	PickRoll = Rand(1,100) - DexterityMod
 	If PickRoll <= PickChance
-		DialogOutput(Player, D, "You successfully pick the lock!", 0, 255, 0)
+		If ActionActor = Player
+			DialogOutput(Player, D, "You successfully pick the lock!", 0, 255, 0)
+		Else
+			DialogOutput(Player, D, Name(ActionActor) + " successfully picks the lock!", 0, 255, 0)
+		EndIf
 		SetAttribute(Chest, "Armor Bonus", 0)
-		ZZADDSKILLXP(Player, "Lockpicking", ChestLevelMod * 7)
+		ZZADDSKILLXP(ActionActor, "Lockpicking", ChestLevelMod * 7)
 		Return
 	Else
-		DialogOutput(Player, D, "You fail to pick the lock, and your pick breaks!", 255, 0, 0)
-		GiveItem(Player,"Lockpick",-1)
-		ZZADDSKILLXP(Player, "Lockpicking", ChestLevelMod)
+		If ActionActor = Player
+			DialogOutput(Player, D, "You fail to pick the lock, and your pick breaks!", 255, 0, 0)
+			GiveItem(Player,"Lockpick",-1)
+		Else
+			DialogOutput(Player, D, Name(ActionActor) + " fails to pick the lock; their pick breaks!", 255, 0, 0)
+		EndIf
+		ZZADDSKILLXP(ActionActor, "Lockpicking", ChestLevelMod)
 		Return
 	EndIf
 End Function
 
-Function DisarmTrap(Player, Chest, D)
-
-	PlayerDisarmSkill = Attribute(Player, "Trap Disarming")
-	PlayerDexMod = AbilityBonus(Attribute(Player, "Dexterity")) * 5
+Function DisarmTrap(Player, Chest, D, ActionActor)
+	DisarmSkill = Attribute(ActionActor, "Trap Disarming")
+	DexterityMod = AbilityBonus(Attribute(ActionActor, "Dexterity")) * 5
 	ChestLevelMod = ActorLevel(Chest) * 5
-	
+	DisarmChance = DisarmSkill - ChestLevelMod
 
-	DisarmChance = PlayerDisarmSkill - ChestLevelMod
-
-	DialogOutput(Player, D, "You try disarming the trap...", 255, 255, 255)
-	;create progress bar
-	disarmTime = (100 - PlayerDisarmSkill) + ChestLevelMod - PlayerDexMod
-	Bar = CreateProgressBar(Player,255,100,0,.4,.8,.2,.04,disarmTime,0,"Disarming Trap")
+	If ActionActor = Player
+		DialogOutput(Player, D, "You try disarming the trap...", 255, 255, 255)
+	Else
+		DialogOutput(Player, D, Name(ActionActor) + " tries disarming the trap...", 255, 255, 255)
+	EndIf
+	DisarmTime = (100 - DisarmSkill) + ChestLevelMod - DexterityMod
+	Bar = CreateProgressBar(Player,255,100,0,.4,.8,.2,.04,DisarmTime,0,"Disarming Trap")
 	Repeat
-	UpdateProgressBar(Player,bar,i)
-    DoEvents(100)
-    i =  i + 1
-    If(Attribute(Player, "Health") < 0)
-        Output(Player, "You cannot disarm traps when you are dead",255, 255, 0)
-        DeleteProgressBar(Player,Bar)
-        Return 1
-    EndIf
-	Until i = disarmTime
+		UpdateProgressBar(Player,Bar,I)
+		DoEvents(100)
+		I = I + 1
+		If Attribute(Player, "Health") < 0
+			Output(Player, "You cannot disarm traps when you are dead",255, 255, 0)
+			DeleteProgressBar(Player,Bar)
+			Return 1
+		EndIf
+	Until I = DisarmTime
 	DeleteProgressBar(Player,Bar)
 
-	;roll for success
-	DisarmRoll = Rand(1,100) - PlayerDexMod
-
-	;pass or fail
+	DisarmRoll = Rand(1,100) - DexterityMod
 	If DisarmRoll <= DisarmChance
-		DialogOutput(Player, D, "You successfully disarm the trap!", 0, 255, 0)
+		If ActionActor = Player
+			DialogOutput(Player, D, "You successfully disarm the trap!", 0, 255, 0)
+		Else
+			DialogOutput(Player, D, Name(ActionActor) + " successfully disarms the trap!", 0, 255, 0)
+		EndIf
 		SetAttribute(Chest, "Attack Bonus", -1)
-		ZZADDSKILLXP(Player, "Trap Disarming", ChestLevelMod * 9)
+		ZZADDSKILLXP(ActionActor, "Trap Disarming", ChestLevelMod * 9)
 		Return
 	Else
-		DialogOutput(Player, D, "You fail to disarm the trap!", 255, 0, 0)
-		ZZADDSKILLXP(Player, "Trap Disarming", ChestLevelMod)
-		If (Rand(1,3) = 1)
-			Return TriggerTrap(Player,Chest,D)
+		If ActionActor = Player
+			DialogOutput(Player, D, "You fail to disarm the trap!", 255, 0, 0)
+		Else
+			DialogOutput(Player, D, Name(ActionActor) + " fails to disarm the trap!", 255, 0, 0)
+		EndIf
+		ZZADDSKILLXP(ActionActor, "Trap Disarming", ChestLevelMod)
+		If Rand(1,3) = 1
+			Return TriggerTrap(Player, ActionActor, Chest, D)
 		EndIf
 		Return
 	EndIf
 End Function
 
-Function SearchForTrap(Player, Chest, D)
-
-	PlayerDisarmSkill = Attribute(Player, "Trap Disarming")
-	PlayerDexMod = AbilityBonus(Attribute(Player, "Wisdom")) * 5
+Function SearchForTrap(Player, Chest, D, ActionActor)
+	DisarmSkill = Attribute(ActionActor, "Trap Disarming")
+	WisdomMod = AbilityBonus(Attribute(ActionActor, "Wisdom")) * 5
 	ChestLevelMod = ActorLevel(Chest) * 5
 	ChestTrap = Attribute(Chest, "Attack Bonus")
+	DisarmChance = DisarmSkill
 
-	DisarmChance = PlayerDisarmSkill
-
-	DialogOutput(Player, D, "You search for traps...", 255, 255, 255)
-	;create progress bar
-	searchTime = (100 - PlayerDisarmSkill) - PlayerDexMod
-	Bar = CreateProgressBar(Player,200,200,0,.4,.8,.2,.04,searchTime,0,"Searching for Traps")
+	If ActionActor = Player
+		DialogOutput(Player, D, "You search for traps...", 255, 255, 255)
+	Else
+		DialogOutput(Player, D, Name(ActionActor) + " searches for traps...", 255, 255, 255)
+	EndIf
+	SearchTime = (100 - DisarmSkill) - WisdomMod
+	Bar = CreateProgressBar(Player,200,200,0,.4,.8,.2,.04,SearchTime,0,"Searching for Traps")
 	Repeat
-	UpdateProgressBar(Player,bar,i)
-    DoEvents(100)
-    i =  i + 1
-    If(Attribute(Player, "Health") < 0)
-        Output(Player, "You cannot search for traps when you are dead",255, 255, 0)
-        DeleteProgressBar(Player,Bar)
-        Return 1
-    EndIf
-	Until i = searchTime
+		UpdateProgressBar(Player,Bar,I)
+		DoEvents(100)
+		I = I + 1
+		If Attribute(Player, "Health") < 0
+			Output(Player, "You cannot search for traps when you are dead",255, 255, 0)
+			DeleteProgressBar(Player,Bar)
+			Return 1
+		EndIf
+	Until I = SearchTime
 	DeleteProgressBar(Player,Bar)
 
-	;roll for success
-	DisarmRoll = Rand(1,100) - PlayerDexMod
-
-	;pass or fail
-	If (ChestTrap > 0)
+	DisarmRoll = Rand(1,100) - WisdomMod
+	If ChestTrap > 0
 		If DisarmRoll <= DisarmChance
-			DialogOutput(Player, D, "You discover a trap!", 255, 255, 0)
+			If ActionActor = Player
+				DialogOutput(Player, D, "You discover a trap!", 255, 255, 0)
+			Else
+				DialogOutput(Player, D, Name(ActionActor) + " discovers a trap!", 255, 255, 0)
+			EndIf
 			SetAttribute(Chest, "Stealth Mod", 1)
-			ZZADDSKILLXP(Player, "Trap Disarming", ChestLevelMod * 7)
+			ZZADDSKILLXP(ActionActor, "Trap Disarming", ChestLevelMod * 7)
 			Return
 		Else
-			If (Rand(1,3) = 1)
-				
-				Return TriggerTrap(Player,Chest,D)
+			If Rand(1,3) = 1
+				Return TriggerTrap(Player, ActionActor, Chest, D)
 			EndIf
-			DialogOutput(Player, D, "You do not find any traps.", 255, 255, 255)
+			If ActionActor = Player
+				DialogOutput(Player, D, "You do not find any traps.", 255, 255, 255)
+			Else
+				DialogOutput(Player, D, Name(ActionActor) + " does not find any traps.", 255, 255, 255)
+			EndIf
 			Return
 		EndIf
 	Else
-		DialogOutput(Player, D, "You do not find any traps.", 255, 255, 255)
+		If ActionActor = Player
+			DialogOutput(Player, D, "You do not find any traps.", 255, 255, 255)
+		Else
+			DialogOutput(Player, D, Name(ActionActor) + " does not find any traps.", 255, 255, 255)
+		EndIf
 		Return
 	EndIf
 End Function
 
-Function TriggerTrap(Player, Chest, D)
+Function TriggerTrap(Player, Victim, Chest, D)
 	TrapType = Attribute(Chest, "Attack Bonus")
 	PartyCount = CountPartyMembers(Player)
+	VictimName$ = Name(Victim)
 	;TrapDamageDie = Attribute(Chest, "Damage Bonus")
 	ChestLevel = ActorLevel(Chest) 
 
@@ -295,70 +352,116 @@ Function TriggerTrap(Player, Chest, D)
 			TrapSaveType$ = "Poison"
 			SaveAttribute$ = "Constitution"
 	End Select
-	Output(Player, "You have sprung a " + TrapName$ + "!", 255, 150, 0)
+	If Victim = Player
+		Output(Player, "You have sprung a " + TrapName$ + "!", 255, 150, 0)
+	Else
+		Output(Player, VictimName$ + " has sprung a " + TrapName$ + "!", 255, 150, 0)
+	EndIf
 	
 	If PartyCount > 0
 		; Send to each in turn
 		For Count = 1 to PartyCount Step 1
 			Ac = PartyMember(Player, Count)
-			Output(Ac, Name(Player) + " has sprung a " + TrapName$ + "!", 255, 150, 0)                    
+			Output(Ac, VictimName$ + " has sprung a " + TrapName$ + "!", 255, 150, 0)
 		Next
     EndIf
 	SetAttribute(Chest, "Stealth Mod", 1)
 	SetAttribute(Chest, "Attack Bonus", 0)
 
-
 	SaveTarget = 9 + ChestLevel
-	SaveRoll = Rand(1,20) + Resistance(Player,TrapSaveType$)
+	SaveRoll = Rand(1,20) + Resistance(Victim,TrapSaveType$)
 
 	If SaveRoll < SaveTarget
-		Output(Player, "You fail to save against " + TrapSaveType$ + "!", 255, 50, 50)
+		If Victim = Player
+			Output(Player, "You fail to save against " + TrapSaveType$ + "!", 255, 50, 50)
+		Else
+			Output(Player, VictimName$ + " fails to save against " + TrapSaveType$ + "!", 255, 50, 50)
+		EndIf
 		If PartyCount > 0
 			; Send to each in turn
 			For Count = 1 to PartyCount Step 1
 				Ac = PartyMember(Player, Count)
-				Output(Ac, Name(Player) + " has failed to save against " + TrapSaveType$ + "!", 255, 50, 50)                  
+				Output(Ac, VictimName$ + " has failed to save against " + TrapSaveType$ + "!", 255, 50, 50)
 			Next
    		EndIf
 		If TrapSaveType$ <> "Poison"
-			DamageRoll = Rand(1,TrapDamageDie) + TrapDamageBonus - Resistance(Player, TrapDamageType$)
-			NewHealth = Attribute(Player, "Health") - DamageRoll
-			Output(Player, TrapName$ + " hits you for " + DamageRoll + " " + TrapDamageType$ + " damage!", 255, 50, 50)
+			DamageRoll = Rand(1,TrapDamageDie) + TrapDamageBonus - Resistance(Victim, TrapDamageType$)
+			NewHealth = Attribute(Victim, "Health") - DamageRoll
+			If Victim = Player
+				Output(Player, TrapName$ + " hits you for " + DamageRoll + " " + TrapDamageType$ + " damage!", 255, 50, 50)
+			Else
+				Output(Player, TrapName$ + " hits " + VictimName$ + " for " + DamageRoll + " " + TrapDamageType$ + " damage!", 255, 50, 50)
+			EndIf
 			If PartyCount > 0
 				; Send to each in turn
 				For Count = 1 to PartyCount Step 1
 					Ac = PartyMember(Player, Count)
-					Output(Ac, TrapName$ + " hits "+ Name(Player) +" for " + DamageRoll + " " + TrapDamageType$ + " damage!", 255, 50, 50)                 
+					Output(Ac, TrapName$ + " hits " + VictimName$ + " for " + DamageRoll + " " + TrapDamageType$ + " damage!", 255, 50, 50)
 				Next
    			EndIf
 			If NewHealth < 0
-				SetAttribute(Player, "Health", 0)
+				SetAttribute(Victim, "Health", 0)
 			Else
-				SetAttribute(Player, "Health", NewHealth)
+				SetAttribute(Victim, "Health", NewHealth)
 			EndIf
 	Else
-			Output(Player, "You have been slain by poison!", 0, 150, 0)
+			If Victim = Player
+				Output(Player, "You have been slain by poison!", 0, 150, 0)
+			Else
+				Output(Player, VictimName$ + " has been slain by poison!", 0, 150, 0)
+			EndIf
 			If PartyCount > 0
 				; Send to each in turn
 				For Count = 1 to PartyCount Step 1
 					Ac = PartyMember(Player, Count)
-					Output(Ac, Name(Player) +" has been slain by poison!", 0, 150, 0)             
+					Output(Ac, VictimName$ + " has been slain by poison!", 0, 150, 0)
 				Next
    			EndIf
-			SetAttribute(Player, "Health", 0)
+			SetAttribute(Victim, "Health", 0)
 		EndIf
 	Else
-		Output(Player, "You successfully save against " + TrapSaveType$ + "!", 50, 255, 50)
+		If Victim = Player
+			Output(Player, "You successfully save against " + TrapSaveType$ + "!", 50, 255, 50)
+		Else
+			Output(Player, VictimName$ + " successfully saves against " + TrapSaveType$ + "!", 50, 255, 50)
+		EndIf
 		If PartyCount > 0
 			; Send to each in turn
 			For Count = 1 to PartyCount Step 1
 				Ac = PartyMember(Player, Count)
-				Output(Ac, Name(Player) +" has successfully saved against " + TrapSaveType$ + "!", 50, 255, 50)          
+				Output(Ac, VictimName$ + " has successfully saved against " + TrapSaveType$ + "!", 50, 255, 50)
 			Next
 		EndIf
 	EndIf
 	Return 1
 
+End Function
+
+Function BestSkilledFollower(Player, Chest, SkillName$)
+	BestFollower = 0
+	BestSkill = 30
+	PlayerActorID = ActorIDFromInstance(Player)
+	First = FirstActorInZone(ActorZone(Player), ActorZoneInstance(Player))
+	If First > 0
+		Current = First
+		Repeat
+			If ActorLeader(Current) = Player And ActorIsHuman(Current) = 0 And Attribute(Current, "Health") > 0 And ActorDistance(Current, Chest) <= 25
+				IsMirrorImage = 0
+				If ActorIDFromInstance(Current) = PlayerActorID And Name(Current) = Name(Player) And MaxAttribute(Current, "Health") = 1
+					IsMirrorImage = 1
+				EndIf
+				If IsMirrorImage = 0
+					FollowerSkill = Attribute(Current, SkillName$)
+					If FollowerSkill > BestSkill
+						BestSkill = FollowerSkill
+						BestFollower = Current
+					EndIf
+				EndIf
+			EndIf
+			Current = NextActorInZone(Current)
+		Until Current = First
+	EndIf
+	Return BestFollower
 End Function
 
 Function EquipmentCheck(Player, ForTraps = 0)

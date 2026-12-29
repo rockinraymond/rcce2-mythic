@@ -14,6 +14,9 @@ Function Main()
 	SetAttribute(NPC, "Toughness", 10)
 	SetAttribute(NPC, "Agility", 14)
 
+	SetAttribute(NPC, "Lockpicking", 40)
+	SetAttribute(NPC, "Trap Disarming", 40)
+
 	SetMaxAttribute(NPC, "Health", 10)
 	SetAttribute(NPC, "Health", 10)
 	GiveItem(NPC, "Short Sword", 1)
