@@ -4,48 +4,43 @@ Function Main()
 	Player = Actor()
 	Hireling = ContextActor()
 	HirelingName$ = Name(Hireling)
+	HireCostGold = ActorLevel(Hireling) * 20
 	Dialog = OpenDialog(Player, Hireling, HirelingName$)
 	If ActorLeader(Hireling) = Player
 		DialogOutput(Player, Dialog, "Hey, " + Name(Player) + ". What can I do for you?", 255, 255, 255)
 	ElseIf ActorLeader(Hireling) > 0
 		DialogOutput(Player, Dialog, "Hello. I'd help, but I'm already working for someone.", 255, 255, 255)
 	Else
-		DialogOutput(Player, Dialog, "Hey there. Looking for a little help on the road?", 255, 255, 255)
+		If Rand(1, 2) = 1
+			DialogOutput(Player, Dialog, HirelingIntroduction$(Hireling), 255, 255, 255)
+		Else
+			DialogOutput(Player, Dialog, HirelingDescription$(Hireling), 255, 255, 255)
+		EndIf
 	EndIf
 	Open = 1
 
 	Repeat
 		Leader = ActorLeader(Hireling)
 		If Leader = Player
-			Result = DialogInput(Player, Dialog, "Who are you?|What do you do?|Wait here|Come along|End your service|Goodbye", "|")
+			Result = DialogInput(Player, Dialog, "Wait here|Come along|End your service|Goodbye", "|")
 		ElseIf Leader > 0
-			Result = DialogInput(Player, Dialog, "Who are you?|What do you do?|Goodbye", "|")
+			Result = DialogInput(Player, Dialog, "Goodbye", "|")
 		Else
-			Result = DialogInput(Player, Dialog, "Who are you?|What do you do?|Join me (50 gold)|Goodbye", "|")
+			Result = DialogInput(Player, Dialog, "Join me (" + HireCostGold + " gold)|Goodbye", "|")
 		EndIf
 
-		If Result = 1
-			DialogOutput(Player, Dialog, HirelingIntroduction$(Hireling), 255, 255, 255)
-		ElseIf Result = 2
-			If ActorLeader(Hireling) = Player
-				DialogOutput(Player, Dialog, "Just point me where you need me.", 255, 255, 255)
-			ElseIf ActorLeader(Hireling) > 0
-				DialogOutput(Player, Dialog, "I'd tell you more, but I'm already spoken for. Maybe another time.", 255, 255, 255)
-			Else
-				DialogOutput(Player, Dialog, HirelingDescription$(Hireling), 255, 255, 255)
-			EndIf
-		ElseIf ActorLeader(Hireling) = Player And Result = 3
+		If ActorLeader(Hireling) = Player And Result = 1
 			SetActorAIState(Hireling, 7)
 			DialogOutput(Player, Dialog, "All right, I'll wait here. Come back when you're ready.", 255, 255, 255)
-		ElseIf ActorLeader(Hireling) = Player And Result = 4
+		ElseIf ActorLeader(Hireling) = Player And Result = 2
 			SetActorAIState(Hireling, 5)
 			DialogOutput(Player, Dialog, "Right behind you.", 255, 255, 255)
-		ElseIf ActorLeader(Hireling) = Player And Result = 5
+		ElseIf ActorLeader(Hireling) = Player And Result = 3
 			SetLeader(Hireling, 0)
 			DialogOutput(Player, Dialog, "Understood. It's been a good run - safe travels.", 255, 255, 255)
 			Open = 0
-		ElseIf ActorLeader(Hireling) = 0 And Result = 3
-			HireNPC(Player, Hireling, Dialog)
+		ElseIf ActorLeader(Hireling) = 0 And Result = 1
+			HireNPC(Player, Hireling, Dialog, HireCostGold)
 		Else
 			Open = 0
 		EndIf
@@ -54,10 +49,10 @@ Function Main()
 	CloseDialog(Player, Dialog)
 End Function
 
-Function HireNPC(Player, Hireling, Dialog)
-	HireCost = 5000
+Function HireNPC(Player, Hireling, Dialog, HireCostGold)
+	HireCost = HireCostGold * 100
 	If Money(Player) < HireCost
-		DialogOutput(Player, Dialog, "I'd be glad to join, but I need 50 gold up front.", 255, 100, 100)
+		DialogOutput(Player, Dialog, "I'd be glad to join, but I need " + HireCostGold + " gold up front.", 255, 100, 100)
 		Return
 	EndIf
 
@@ -66,13 +61,13 @@ Function HireNPC(Player, Hireling, Dialog)
 	If MaxFollowers < 0 Then MaxFollowers = 0
 	CurrentFollowers = CountNonImageFollowers(Player)
 	If CurrentFollowers >= MaxFollowers
-		DialogOutput(Player, Dialog, "You already have as much help as you can manage. With your Charisma, you can lead " + MaxFollowers + " followers.", 255, 100, 100)
+		DialogOutput(Player, Dialog, "You already have as much help as you can manage.", 255, 100, 100)
 		Return
 	EndIf
 
 	ChangeMoney(Player, -HireCost)
 	SetLeader(Hireling, Player)
-	DialogOutput(Player, Dialog, "It's a deal. I'll keep pace with you. (50 gold paid.)", 100, 255, 100)
+	DialogOutput(Player, Dialog, "It's a deal. I'll keep pace with you. (" + HireCostGold + " gold paid.)", 255, 255, 100)
 End Function
 
 Function CountNonImageFollowers(Player)
