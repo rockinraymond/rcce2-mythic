@@ -21,12 +21,40 @@ Function Main()
 
 	Repeat
 		Leader = ActorLeader(Hireling)
+		CastCureLightOption = 0
+		CastProtectEvilOption = 0
+		CastShieldOption = 0
+		CastFeatherWeightOption = 0
+		CastProtectBladesOption = 0
 		If Leader = Player
-			Result = DialogInput(Player, Dialog, "Wait here|Come along|End your service|Goodbye", "|")
+			Options$ = "Wait here|Come along|End your service|"
+			OptionNumber = 3
+			If Upper(HirelingName$) = "AURA" And Attribute(Hireling, "Spirit") >= 1
+				OptionNumber = OptionNumber + 1
+				CastCureLightOption = OptionNumber
+				Options$ = Options$ + "Can you cast Cure Light Wounds on me?|"
+			ElseIf Upper(HirelingName$) = "APOQULIS" And Attribute(Hireling, "Spirit") >= 1
+				OptionNumber = OptionNumber + 1
+				CastProtectEvilOption = OptionNumber
+				Options$ = Options$ + "Can you cast Protect From Evil on me?|"
+			ElseIf Upper(HirelingName$) = "MORNINGSTAR" And Attribute(Hireling, "Mana") >= 1
+				OptionNumber = OptionNumber + 1
+				CastShieldOption = OptionNumber
+				Options$ = Options$ + "Can you cast Shield on me?|"
+			ElseIf Upper(HirelingName$) = "LUCAS" And Attribute(Hireling, "Mana") >= 1
+				OptionNumber = OptionNumber + 1
+				CastFeatherWeightOption = OptionNumber
+				Options$ = Options$ + "Can you cast Feather Weight on me?|"
+				OptionNumber = OptionNumber + 1
+				CastProtectBladesOption = OptionNumber
+				Options$ = Options$ + "Can you cast Protect from Blades on me?|"
+			EndIf
+			Options$ = Options$ + "Goodbye"
+			Result = DialogInput(Player, Dialog, Options$, "|")
 		ElseIf Leader > 0
 			Result = DialogInput(Player, Dialog, "Goodbye", "|")
 		Else
-			Result = DialogInput(Player, Dialog, "Join me (" + HireCostGold + " gold)|Goodbye", "|")
+			Result = DialogInput(Player, Dialog, "What can you do?|Join me (" + HireCostGold + " gold)|Goodbye", "|")
 		EndIf
 
 		If ActorLeader(Hireling) = Player And Result = 1
@@ -36,10 +64,35 @@ Function Main()
 			SetActorAIState(Hireling, 5)
 			DialogOutput(Player, Dialog, "Right behind you.", 255, 255, 255)
 		ElseIf ActorLeader(Hireling) = Player And Result = 3
-			SetLeader(Hireling, 0)
 			DialogOutput(Player, Dialog, "Understood. It's been a good run - safe travels.", 255, 255, 255)
+			DoEvents(1000)
+			SetLeader(Hireling, 0)
+			Warp(Hireling, "TestGround", "Start")
+			KillActor(Hireling)
+			Open = 0
+		ElseIf ActorLeader(Hireling) = Player And Result = CastCureLightOption And CastCureLightOption > 0
+			DialogOutput(Player, Dialog, "Aura begins casting Cure Light Wounds on you.", 255, 255, 255)
+			ThreadExecute("Spell_Healing", "Spell_CureLightWounds", Hireling, Player, "0,229")
+			Open = 0
+		ElseIf ActorLeader(Hireling) = Player And Result = CastProtectEvilOption And CastProtectEvilOption > 0
+			DialogOutput(Player, Dialog, "Apoqulis begins casting Protect From Evil on you.", 255, 255, 255)
+			ThreadExecute("Spell_ModifyStat", "Spell_ProtectEvil", Hireling, Player, "0,236")
+			Open = 0
+		ElseIf ActorLeader(Hireling) = Player And Result = CastShieldOption And CastShieldOption > 0
+			DialogOutput(Player, Dialog, "Morningstar begins casting Shield on you.", 255, 255, 255)
+			ThreadExecute("Spell_ModifyStat", "Spell_Shield", Hireling, Player, "0,217")
+			Open = 0
+		ElseIf ActorLeader(Hireling) = Player And Result = CastFeatherWeightOption And CastFeatherWeightOption > 0
+			DialogOutput(Player, Dialog, "Lucas begins casting Feather Weight on you.", 255, 255, 255)
+			ThreadExecute("Spell_ModifyStat", "Spell_FeatherWeight", Hireling, Player, "0,200")
+			Open = 0
+		ElseIf ActorLeader(Hireling) = Player And Result = CastProtectBladesOption And CastProtectBladesOption > 0
+			DialogOutput(Player, Dialog, "Lucas begins casting Protect from Blades on you.", 255, 255, 255)
+			ThreadExecute("Spell_ModifyStat", "Spell_ResistSlash", Hireling, Player, "0,214")
 			Open = 0
 		ElseIf ActorLeader(Hireling) = 0 And Result = 1
+			DialogOutput(Player, Dialog, HirelingCapabilities$(Hireling), 255, 255, 255)
+		ElseIf ActorLeader(Hireling) = 0 And Result = 2
 			HireNPC(Player, Hireling, Dialog, HireCostGold)
 		Else
 			Open = 0
@@ -61,7 +114,7 @@ Function HireNPC(Player, Hireling, Dialog, HireCostGold)
 	If MaxFollowers < 0 Then MaxFollowers = 0
 	CurrentFollowers = CountNonImageFollowers(Player)
 	If CurrentFollowers >= MaxFollowers
-		DialogOutput(Player, Dialog, "You already have as much help as you can manage.", 255, 100, 100)
+		DialogOutput(Player, Dialog, "You already have " + CurrentFollowers + " followers; that's your limit.", 255, 100, 100)
 		Return
 	EndIf
 
@@ -135,6 +188,29 @@ Function HirelingDescription$(Hireling)
 		Return "I'll keep spirits up. It's hard to march through mud while everyone's busy predicting their own funeral."
 	Default
 		Return "I do my part, keep my word, and try not to make a hard day harder."
+	End Select
+End Function
+
+Function HirelingCapabilities$(Hireling)
+	Select Upper(Name(Hireling))
+	Case "DARION"
+		Return "I swing a long sword and can take a hit. Stand behind me when the blades come out. The heroic last stand is not included in the fee."
+	Case "MORNINGSTAR"
+		Return "My bow does the talking, and I know enough arcane magic to raise a Shield. Try not to mistake competence for an invitation to critique my form."
+	Case "APOQULIS"
+		Return "I wield this mace with a steady hand. I can call on divine magic to ward you from evil; do try to look suitably grateful."
+	Case "BARTHAL"
+		Return "I travel light, Locks and traps are my specialty. I won't disarm your bad ideas for free."
+	Case "LUCAS"
+		Return "I know my way around arcane magic and can lighten your load or guard you from blades. I carry a dagger, but I'd rather not use it..."
+	Case "BORK"
+		Return "I got axe. You point. I hit. Then we eat."
+	Case "THORUS"
+		Return "I can take a blow and block the next one. If there's ale nearby, I might block your path too."
+	Case "AURA"
+		Return "I carry a mace and shield, and know enough divine magic to mend wounds. Leather keeps the worst off; for the rest, there's a prayer and a stern look."
+	Default
+		Return "I can fight, keep watch, and make the road slightly less likely to kill us. The details are still under negotiation."
 	End Select
 End Function
 

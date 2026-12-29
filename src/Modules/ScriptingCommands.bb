@@ -2123,7 +2123,7 @@ Function BVM_ZZADDSKILLXP(Param1%, Param2$, Param3%)
 						;Increment Skill Level
 						Actor\Attributes\Value[Attribute] = Actor\Attributes\Value[Attribute] + 1
 						;Give Main level XP
-						GiveXP(Actor, OldMax / 10)
+						If Actor\Leader = Null Then GiveXP(Actor, OldMax / 10)
 						;Adjust Max Xp
 						Actor\Attributes\XpMax[Attribute] = OldMax + 100
 						LevelUpPackets = True

@@ -59,18 +59,27 @@ Function BeginSpell(Player, Target, ResourceName$, SpellCost, SpellName$, School
         CreateEmitter(Player, "arcaneCasting", 356, 2000)
     EndIf
      If castingTime <= 0 Then Return 1
-    bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,castingTime * 10,0,SpellName$)
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+        bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,castingTime * 10,0,SpellName$)
+    EndIf
     i = 0
     Repeat
-        UpdateProgressBar(Player, bar, i)
+        If ShowProgressBar > 0
+            UpdateProgressBar(Player, bar, i)
+        EndIf
         DoEvents(100)
         i = i + 1
         If Attribute(Player, "Health") <= 0
-            DeleteProgressBar(Player, bar)
+            If ShowProgressBar > 0
+                DeleteProgressBar(Player, bar)
+            EndIf
             Return 0
         EndIf
     Until i >= castingTime * 10
-    DeleteProgressBar(Player, bar)
+    If ShowProgressBar > 0
+        DeleteProgressBar(Player, bar)
+    EndIf
     Return 1
 End Function
 

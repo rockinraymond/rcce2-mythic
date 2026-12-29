@@ -54,18 +54,27 @@ Function ProjectileSpell(Player, Target, SpellCost, ResourceName$, SpellName$, P
 
     
     ;create progress bar
-	bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,castingTime * 10,0,SpellName$)
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+	    bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,castingTime * 10,0,SpellName$)
+    EndIf
 	Repeat
-	UpdateProgressBar(Player,bar,i)
+    If ShowProgressBar > 0
+	    UpdateProgressBar(Player,bar,i)
+    EndIf
     DoEvents(100)
     i =  i + 1
     If(Attribute(Player, "Health") < 0)
         Output(Player, "You cannot cast spells when you are dead",255, 255, 0)
-        DeleteProgressBar(Player,Bar)
+        If ShowProgressBar > 0
+            DeleteProgressBar(Player,Bar)
+        EndIf
         Return
     EndIf
 	Until i = castingTime * 10
-	DeleteProgressBar(Player,Bar)
+    If ShowProgressBar > 0
+	    DeleteProgressBar(Player,Bar)
+    EndIf
     ZZADDSKILLXP(Player, SkillName$, SpellCost * 10)
 
     Count = 1

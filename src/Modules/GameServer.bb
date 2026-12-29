@@ -151,16 +151,19 @@ Function KillActor(A.ActorInstance, Killer.ActorInstance)
 		Next
 		If A\DeathScript$ <> "" Then ThreadScript(A\DeathScript$, "Main", Handle(Killer), 0, Params$)
 		; Remove from zone linked list
-		If A\NextInZone <> Null
-			AInstance.AreaInstance = Object.AreaInstance(A\ServerArea)
-			A2.ActorInstance = AInstance\FirstInZone
-			If A2 = A
+		AInstance.AreaInstance = Object.AreaInstance(A\ServerArea)
+		If AInstance <> Null
+			If AInstance\FirstInZone = A
 				AInstance\FirstInZone = A\NextInZone
 			Else
-				While A2\NextInZone <> A
+				A2.ActorInstance = AInstance\FirstInZone
+				While A2 <> Null
+					If A2\NextInZone = A
+						A2\NextInZone = A\NextInZone
+						Exit
+					EndIf
 					A2 = A2\NextInZone
 				Wend
-				A2\NextInZone = A\NextInZone
 			EndIf
 		EndIf
 		; Remove from spawn point if attached to one
@@ -973,11 +976,12 @@ Function SetArea(A.ActorInstance, Ar.Area, Instance, Waypoint = -1, Portal = 0, 
 		Slaves = A\NumberOfSlaves
 		Slave.ActorInstance = OldAr\FirstInZone
 		While Slave <> Null And Slaves > 0
+			NextSlave.ActorInstance = Slave\NextInZone
 			If Slave\Leader = A
 				SetArea(Slave, Ar, Instance, Waypoint, Portal)
 				Slaves = Slaves - 1
 			EndIf
-			Slave = Slave\NextInZone
+			Slave = NextSlave
 		Wend
 	EndIf
 

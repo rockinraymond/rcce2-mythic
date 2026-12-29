@@ -63,18 +63,27 @@ Function ModifyAttributeSpell(Player, Target, SpellCost, ResourceName$, SpellNam
     CreateEmitter(Player, CastingEmitter$, CastingEmitterTex, 5000)
     
     ;create progress bar
-	bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,castingTime * 10,0,SpellName$)
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+	    bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,castingTime * 10,0,SpellName$)
+    EndIf
 	Repeat
-	UpdateProgressBar(Player,bar,i)
+    If ShowProgressBar > 0
+	    UpdateProgressBar(Player,bar,i)
+    EndIf
     DoEvents(100)
     i =  i + 1
     If(Attribute(Player, "Health") < 0)
         Output(Player, "You cannot cast spells when you are dead",255, 255, 0)
-        DeleteProgressBar(Player,Bar)
+        If ShowProgressBar > 0
+            DeleteProgressBar(Player,Bar)
+        EndIf
         Return
     EndIf
 	Until i = castingTime * 10
-	DeleteProgressBar(Player,Bar)
+    If ShowProgressBar > 0
+	    DeleteProgressBar(Player,Bar)
+    EndIf
 
     ;Checking for Aggression
     If EffectValue < 0
@@ -698,18 +707,27 @@ Function Spell_BestowCourage()
     AddActorEffect(Player, "Casting", "Movement", -100, 2, 0)
     CreateEmitter(Player, "divineCasting", 356, 3000)
     Output(Player, "Casting Bestow Courage", 200, 0, 255)
-    Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,20,0,"Bestow Courage")
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+        Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,20,0,"Bestow Courage")
+    EndIf
     i = 0
     Repeat
-        UpdateProgressBar(Player, Bar, i)
+        If ShowProgressBar > 0
+            UpdateProgressBar(Player, Bar, i)
+        EndIf
         DoEvents(100)
         i = i + 1
         If Attribute(Player, "Health") <= 0
-            DeleteProgressBar(Player, Bar)
+            If ShowProgressBar > 0
+                DeleteProgressBar(Player, Bar)
+            EndIf
             Return
         EndIf
     Until i >= 20
-    DeleteProgressBar(Player, Bar)
+    If ShowProgressBar > 0
+        DeleteProgressBar(Player, Bar)
+    EndIf
     If ActorHasEffect(Target, "Fear")
         DeleteActorEffect(Target, "Fear")
         CreateEmitter(Target, "BuffBlue", 337, 3000)
@@ -1023,18 +1041,27 @@ Function ApplyPartyAttributeSpell(Player, SpellCost, SpellName$, EffectName$, Ef
     PlaySound(Player, 28, 0)
     CreateEmitter(Player, "arcaneCasting", 356, 5000)
 
-    Bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,CastingTime * 10,0,SpellName$)
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+        Bar = CreateProgressBar(Player,200,0,225,.4,.8,.2,.04,CastingTime * 10,0,SpellName$)
+    EndIf
     i = 0
     Repeat
-        UpdateProgressBar(Player, Bar, i)
+        If ShowProgressBar > 0
+            UpdateProgressBar(Player, Bar, i)
+        EndIf
         DoEvents(100)
         i = i + 1
         If Attribute(Player, "Health") <= 0
-            DeleteProgressBar(Player, Bar)
+            If ShowProgressBar > 0
+                DeleteProgressBar(Player, Bar)
+            EndIf
             Return 0
         EndIf
     Until i >= CastingTime * 10
-    DeleteProgressBar(Player, Bar)
+    If ShowProgressBar > 0
+        DeleteProgressBar(Player, Bar)
+    EndIf
 
     FinalEffectValue = EffectValue + AbilityBonus(Attribute(Player, "Intelligence"))
     If EffectValue < 0 And FinalEffectValue > -1 Then FinalEffectValue = -1

@@ -192,7 +192,11 @@ Function LoadAccounts()
 			Chars = ReadByte(F)
 			For i = 1 To Chars
 				A\Character[i - 1] = ReadActorInstance(F)
-				A\Character[i - 1]\Account = Handle(A)
+				If A\Character[i - 1] <> Null
+					FreeActorInstanceSlaves(A\Character[i - 1])
+					A\Character[i - 1]\NumberOfSlaves = 0
+					A\Character[i - 1]\Account = Handle(A)
+				EndIf
 				A\QuestLog[i - 1] = New QuestLog
 				For j = 0 To 499
 					A\QuestLog[i - 1]\EntryName$[j] = ReadString$(F)

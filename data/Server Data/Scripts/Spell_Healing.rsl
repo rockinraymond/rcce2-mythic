@@ -32,18 +32,27 @@ Function TouchHealSpell(Player, Target, SpellCost, ResourceName$, SpellName$, Ba
     AnimateActor(Player, "Cast Magic", 0.01, 1)
     Output(Player, "Casting " + SpellName$, 200, 0, 255) 
 	AddActorEffect(Player, "Casting", "Movement", -100, 2,0)
-    Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,20,0,SpellName$)
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+        Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,20,0,SpellName$)
+    EndIf
     i = 0
     Repeat
-        UpdateProgressBar(Player, Bar, i)
+        If ShowProgressBar > 0
+            UpdateProgressBar(Player, Bar, i)
+        EndIf
         DoEvents(100)
         i = i + 1
         If Attribute(Player, "Health") <= 0
-            DeleteProgressBar(Player, Bar)
+            If ShowProgressBar > 0
+                DeleteProgressBar(Player, Bar)
+            EndIf
             Return
         EndIf
     Until i >= 20
-    DeleteProgressBar(Player, Bar)
+    If ShowProgressBar > 0
+        DeleteProgressBar(Player, Bar)
+    EndIf
 	
     ZZADDSKILLXP(Player, SkillName$, (SpellCost * 10))
     
@@ -131,18 +140,27 @@ Function BeginDivineUtility(Player, Target, SpellCost, SpellName$, CastingTime =
     AddActorEffect(Player, "Casting", "Movement", -100, CastingTime, 0)
     Output(Player, "Casting " + SpellName$, 200, 0, 255)
     ProgressTicks = CastingTime * 10
-    Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,ProgressTicks,0,SpellName$)
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+        Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,ProgressTicks,0,SpellName$)
+    EndIf
     i = 0
     Repeat
-        UpdateProgressBar(Player, Bar, i)
+        If ShowProgressBar > 0
+            UpdateProgressBar(Player, Bar, i)
+        EndIf
         DoEvents(100)
         i = i + 1
         If Attribute(Player, "Health") <= 0
-            DeleteProgressBar(Player, Bar)
+            If ShowProgressBar > 0
+                DeleteProgressBar(Player, Bar)
+            EndIf
             Return 0
         EndIf
     Until i >= ProgressTicks
-    DeleteProgressBar(Player, Bar)
+    If ShowProgressBar > 0
+        DeleteProgressBar(Player, Bar)
+    EndIf
     Return 1
 End Function
 
@@ -283,18 +301,27 @@ Function Spell_CureManyWounds()
     CreateEmitter(Player, "divineCasting", 356, 3000)
     Output(Player, "Casting Cure Many Wounds", 200, 0, 255)
 
-    Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,50,0,"Cure Many Wounds")
+    ShowProgressBar = ActorIsHuman(Player)
+    If ShowProgressBar > 0
+        Bar = CreateProgressBar(Player,200,255,200,.4,.8,.2,.04,50,0,"Cure Many Wounds")
+    EndIf
     i = 0
     Repeat
-        UpdateProgressBar(Player, Bar, i)
+        If ShowProgressBar > 0
+            UpdateProgressBar(Player, Bar, i)
+        EndIf
         DoEvents(100)
         i = i + 1
         If Attribute(Player, "Health") <= 0
-            DeleteProgressBar(Player, Bar)
+            If ShowProgressBar > 0
+                DeleteProgressBar(Player, Bar)
+            EndIf
             Return
         EndIf
     Until i = 50
-    DeleteProgressBar(Player, Bar)
+    If ShowProgressBar > 0
+        DeleteProgressBar(Player, Bar)
+    EndIf
 
     CastingLevel = FindCastingLevel(Attribute(Player, "Divine Casting"), ActorLevel(Player))
     BaseHeal = Rand(1,6) + CastingLevel + AbilityBonus(Attribute(Player, "Wisdom"))

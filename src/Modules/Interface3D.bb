@@ -749,7 +749,7 @@ Function UpdateInterface()
 			
 			; Handle Attack button
 			If GY_ButtonHit(BAttack)
-				If AI <> Null
+				If AI <> Null And AI\Aggressiveness < 3 And AI\Actor\Playable = False
 					SetDestination(Me, EntityX#(AI\CollisionEN), EntityZ#(AI\CollisionEN), EntityY#(AI\CollisionEN))
 					Me\IsRunning = True
 					If Me\Mount <> Null Then Me\Mount\IsRunning = True
@@ -919,7 +919,8 @@ Function UpdateInterface()
 							BInteract = GY_CreateButton(WContextMenu, Y#, 0.0, 1.0, 0.66, interactLabel$, False, iR, iG, iB)
 							Y# = Y# + 0.66
 							; Attack button (only if target is attackable)
-							If AI\Aggressiveness < 3 And Me\FactionRatings[AI\HomeFaction] <= 150
+							BAttack = 0
+							If AI\Aggressiveness < 3 And AI\Actor\Playable = False
 								BAttack = GY_CreateButton(WContextMenu, 0.0, Y#, 1.0, 0.66, "Attack", False, 255, 0, 0)
 								Y# = Y# + 0.66
 							EndIf

@@ -214,6 +214,12 @@ End Function
 ; Write the data for an actor instance to a stream
 Function WriteActorInstance(Stream, A.ActorInstance)
 
+	Slaves = 0
+	For Slave.ActorInstance = Each ActorInstance
+		If Slave\Leader = A Then Slaves = Slaves + 1
+	Next
+	A\NumberOfSlaves = Slaves
+
 	; Actor instance data
 	WriteShort Stream, A\Actor\ID
 	WriteString Stream, A\Area$
@@ -348,10 +354,15 @@ Function ReadActorInstance.ActorInstance(Stream)
 	A\Aggressiveness = ReadShort(Stream)
 
 	; Slaves
-	For i = 1 To A\NumberOfSlaves
+	SavedSlaves = A\NumberOfSlaves
+	A\NumberOfSlaves = 0
+	For i = 1 To SavedSlaves
 		Slave.ActorInstance = ReadActorInstance(Stream)
-		Slave\Leader = A
-		Slave\AIMode = AI_Pet
+		If Slave <> Null
+			Slave\Leader = A
+			Slave\AIMode = AI_Pet
+			A\NumberOfSlaves = A\NumberOfSlaves + 1
+		EndIf
 	Next
 
 	; If actor didn't exist, delete all slaves and return nothing
