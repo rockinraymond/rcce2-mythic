@@ -5,3 +5,9 @@ Function Main()
 	Hireling = ContextActor()
 	ThreadExecute("Click_NPC_Hireling_Common", "Main", Player, Hireling)
 End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "Broad-shouldered in chainmail, he keeps one hand on his sword and trouble at bay.")
+End Function

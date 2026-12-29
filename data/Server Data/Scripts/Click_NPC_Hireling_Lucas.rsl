@@ -5,3 +5,9 @@ Function Main()
 	Hireling = ContextActor()
 	ThreadExecute("Click_NPC_Hireling_Common", "Main", Player, Hireling)
 End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "A blue-robed mage fingers his daggers, as if hoping arcane magic will do the harder work.")
+End Function

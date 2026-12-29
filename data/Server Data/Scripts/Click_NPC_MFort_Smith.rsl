@@ -33,6 +33,12 @@ Function Main()
 Return
 End Function
 
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "Rugarr's smithy bristles with weapons; he trusts good steel more than long explanations.")
+End Function
+
 Function RepairAllWornEquipment(Player, D)
 	Weapon = ActorWeapon(Player)
 	Shield = ActorShield(Player)

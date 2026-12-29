@@ -30,3 +30,9 @@ Function Main()
 
 Return
 End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "A sharply dressed merchant stocks food, tools, robes, and whatever else keeps adventurers breathing.")
+End Function

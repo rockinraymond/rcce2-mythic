@@ -5,3 +5,9 @@ Function Main()
 	Hireling = ContextActor()
 	ThreadExecute("Click_NPC_Hireling_Common", "Main", Player, Hireling)
 End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "A calm healer ready to patch wounds or swing her mace.")
+End Function

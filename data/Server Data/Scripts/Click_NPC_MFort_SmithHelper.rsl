@@ -33,6 +33,12 @@ Function Main()
 Return
 End Function
 
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "The harried apprentice Tob keeps armor from leather to plate close at hand.")
+End Function
+
 Function RepairAllWornEquipment(Player, D)
 	Weapon = ActorWeapon(Player)
 	Shield = ActorShield(Player)

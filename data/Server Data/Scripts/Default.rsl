@@ -9,10 +9,54 @@ Function Main()
 End Function
 
 Function Examine()
-    Player = Actor()
+	Player = Actor()
 	Target = ContextActor()
+	Race$ = Upper(Race(Target))
 
-	Output(Actor(), "This is a " + Name(Target))
+	Select Race$
+	Case "BANDIT"
+		ExamineText$ = "A road-worn bandit watches every passerby as if weighing the risk of a quick robbery."
+	Case "BUGBEAR"
+		ExamineText$ = "A large, shaggy bugbear looms over you, long arms hanging nearly to its knees."
+	Case "CHEST"
+		ExamineText$ = "A plain wooden chest sits quietly, which is exactly how treasure likes to look."
+	Case "DWARF"
+		ExamineText$ = "A short, broad dwarf carries a steady, unyielding air."
+	Case "ELF"
+		ExamineText$ = "A graceful elf watches the world with keen eyes and an unreadable calm."
+	Case "GIANT SPIDER"
+		ExamineText$ = "A giant spider crouches low, legs spread and glistening eyes fixed on you."
+	Case "GNOLL"
+		ExamineText$ = "A lean, jackal-faced gnoll bares its teeth and sniffs the air."
+	Case "GOBLIN"
+		ExamineText$ = "A small goblin peers up with sharp eyes and a grin that promises trouble."
+	Case "GNOME"
+		ExamineText$ = "A small gnome looks alert, curious, and already halfway through an idea."
+	Case "HALF ELF"
+		ExamineText$ = "A half-elf has a composed, fine-featured look, with a foot in two worlds."
+	Case "HALF ORC"
+		ExamineText$ = "A muscular half-orc's tusks and guarded expression make a strong first impression."
+	Case "HALFLING"
+		ExamineText$ = "A small halfling looks cheerful, quick-footed, and keenly aware of nearby snacks."
+	Case "HOBGOBLIN"
+		ExamineText$ = "A disciplined-looking hobgoblin stands alert, surveying its surroundings like a soldier."
+	Case "HUMAN"
+		ExamineText$ = "A human looks much like anyone else until circumstance gives them a reason to stand out."
+	Case "KOBOLD"
+		ExamineText$ = "A small, scaled kobold tilts its head, bright eyes tracking every movement."
+	Case "ORC"
+		ExamineText$ = "A heavily built orc with jutting tusks watches you with open suspicion."
+	Case "SKELETON"
+		ExamineText$ = "A skeleton rattles in its bones, held upright by magic no one asked to explain."
+	Case "WOLF"
+		ExamineText$ = "A lean wolf watches you carefully, ears up and teeth barely showing."
+	Case "ZOMBIE"
+		ExamineText$ = "A decaying figure shambles forward with a vacant stare and no apparent sense of urgency."
+	Default
+		ExamineText$ = "This is a " + Name(Target)
+	End Select
+
+	Output(Player, ExamineText$)
 
 End Function
 

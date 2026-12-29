@@ -29,3 +29,9 @@ Function Main()
 
 Return
 End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "Father Thelbain sells holy water and sacred texts with the air of a man blessing each sale.")
+End Function

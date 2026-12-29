@@ -30,3 +30,9 @@ Function Main()
 
 Return
 End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "Maien's potions promise healing, magic, speed, and several ways to stay alive.")
+End Function
