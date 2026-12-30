@@ -402,13 +402,91 @@ Function UpdateNetwork()
 
 			; Party changed
 			Case P_PartyUpdate
-				Offset = 1
-				For i = 0 To 6
-					NameLen = RCE_IntFromStr(Mid$(M\MessageData$, Offset, 1))
-					PartyName$(i) = Mid$(M\MessageData$, Offset + 1, NameLen)
-					Offset = Offset + 1 + NameLen
-					GY_UpdateLabel(LPartyName(i), PartyName$(i), 0, 255, 0)
-				Next
+				If Left$(M\MessageData$, 1) = "S"
+					PartyResourceDataAvailable = True
+					PartyEntryCount = RCE_IntFromStr(Mid$(M\MessageData$, 2, 2))
+					HirelingEntryCount = RCE_IntFromStr(Mid$(M\MessageData$, 4, 2))
+					Offset = 6
+					For i = 0 To PartyEntryCount - 1
+						NameLen = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 1, 1))
+						PartyName$(i) = Mid$(M\MessageData$, Offset + 2, NameLen)
+						Offset = Offset + 2 + NameLen
+						PartyHealth(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset, 2))
+						PartyHealthMax(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 2, 2))
+						PartyMana(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 4, 2))
+						PartyManaMax(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 6, 2))
+						PartySpirit(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 8, 2))
+						PartySpiritMax(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 10, 2))
+						Offset = Offset + 12
+					Next
+					For i = 0 To HirelingEntryCount - 1
+						NameLen = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 1, 1))
+						HirelingName$(i) = Mid$(M\MessageData$, Offset + 2, NameLen)
+						Offset = Offset + 2 + NameLen
+						HirelingHealth(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset, 2))
+						HirelingHealthMax(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 2, 2))
+						HirelingMana(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 4, 2))
+						HirelingManaMax(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 6, 2))
+						HirelingSpirit(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 8, 2))
+						HirelingSpiritMax(i) = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 10, 2))
+						Offset = Offset + 12
+					Next
+				ElseIf Left$(M\MessageData$, 1) = "R"
+					; Split snapshots from the previous combined-list format.
+					PartyResourceDataAvailable = True
+					PartyEntryCount = 0
+					HirelingEntryCount = 0
+					EntryCount = RCE_IntFromStr(Mid$(M\MessageData$, 2, 2))
+					Offset = 4
+					For i = 0 To EntryCount - 1
+						IsPlayer = RCE_IntFromStr(Mid$(M\MessageData$, Offset, 1))
+						NameLen = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 1, 1))
+						RowName$ = Mid$(M\MessageData$, Offset + 2, NameLen)
+						Offset = Offset + 2 + NameLen
+						RowHealth = RCE_IntFromStr(Mid$(M\MessageData$, Offset, 2))
+						RowHealthMax = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 2, 2))
+						RowMana = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 4, 2))
+						RowManaMax = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 6, 2))
+						RowSpirit = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 8, 2))
+						RowSpiritMax = RCE_IntFromStr(Mid$(M\MessageData$, Offset + 10, 2))
+						Offset = Offset + 12
+						If IsPlayer = 1
+							PartyName$(PartyEntryCount) = RowName$
+							PartyHealth(PartyEntryCount) = RowHealth
+							PartyHealthMax(PartyEntryCount) = RowHealthMax
+							PartyMana(PartyEntryCount) = RowMana
+							PartyManaMax(PartyEntryCount) = RowManaMax
+							PartySpirit(PartyEntryCount) = RowSpirit
+							PartySpiritMax(PartyEntryCount) = RowSpiritMax
+							PartyEntryCount = PartyEntryCount + 1
+						Else
+							HirelingName$(HirelingEntryCount) = RowName$
+							HirelingHealth(HirelingEntryCount) = RowHealth
+							HirelingHealthMax(HirelingEntryCount) = RowHealthMax
+							HirelingMana(HirelingEntryCount) = RowMana
+							HirelingManaMax(HirelingEntryCount) = RowManaMax
+							HirelingSpirit(HirelingEntryCount) = RowSpirit
+							HirelingSpiritMax(HirelingEntryCount) = RowSpiritMax
+							HirelingEntryCount = HirelingEntryCount + 1
+						EndIf
+					Next
+				Else
+					; Support the original name-only party update format.
+					PartyResourceDataAvailable = False
+					PartyEntryCount = 0
+					HirelingEntryCount = 0
+					Offset = 1
+					For i = 0 To 6
+						PartyName$(i) = ""
+						If Offset <= Len(M\MessageData$)
+							NameLen = RCE_IntFromStr(Mid$(M\MessageData$, Offset, 1))
+							PartyName$(i) = Mid$(M\MessageData$, Offset + 1, NameLen)
+							Offset = Offset + 1 + NameLen
+							If PartyName$(i) <> "" Then PartyEntryCount = PartyEntryCount + 1
+						EndIf
+					Next
+				EndIf
+				PartyDataChanged = True
 
 			; Actor effect added, removed, or updated
 			Case P_ActorEffect

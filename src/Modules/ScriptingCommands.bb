@@ -958,6 +958,7 @@ Function BVM_SETLEADER(Param1%, Param2%)
 	Actor.ActorInstance = Object.ActorInstance(Param1%)
 	If Actor <> Null
 		If Actor\RNID = -1
+			OldLeader.ActorInstance = Actor\Leader
 			; Remove current leader
 			If Actor\Leader <> Null
 				Actor\Leader\NumberOfSlaves = Actor\Leader\NumberOfSlaves - 1
@@ -996,6 +997,8 @@ Function BVM_SETLEADER(Param1%, Param2%)
 				; Die
 				If Found = False Then KillActor(Actor, Null)
 			EndIf
+			If OldLeader <> Null Then SendPartyUpdate(OldLeader)
+			If Leader <> Null And Leader <> OldLeader Then SendPartyUpdate(Leader)
 		EndIf
 	EndIf
 End Function

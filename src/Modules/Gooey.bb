@@ -93,7 +93,7 @@ Type GY_Gadget
 	Field Alpha#
 	Field ZPosition
 	Field Locked
-	Field OnBottom
+	Field OnBottom, AlwaysOnTop
 	Field UserData$
 End Type
 
@@ -2172,6 +2172,21 @@ Function GY_UpdateLabel(GHandle, Label$, cR = -1, cG = -1, cB = -1, Just = -1)
 
 End Function
 
+Function GY_SetLabelOnTop(GHandle)
+
+	G.GY_Gadget = Object.GY_Gadget(GHandle)
+	If G = Null Then Return False
+	If Object.GY_Label(G\TypeHandle) = Null Then Return False
+	If G\Parent = Null Then Return False
+
+	G\AlwaysOnTop = True
+	G\ZPosition = G\Parent\ZPosition - 7
+	EntityOrder(G\EN, G\ZPosition)
+
+	Return True
+
+End Function
+
 ; Creates a checkbox gadget
 Function GY_CreateCheckBox(Parent, X#, Y#, Label$, State = False, cR = 255, cG = 255, cB = 255)
 
@@ -3324,6 +3339,7 @@ Function GY_ActivateWindow(GHandle)
 		; If it's a child
 		If G\Parent <> Null
 			G\ZPosition = G\Parent\ZPosition - 5
+			If G\AlwaysOnTop Then G\ZPosition = G\Parent\ZPosition - 7
 			If G\EN <> 0 Then GY_RecursiveEntityOrder(G\EN, G\ZPosition)
 		; If it's not a child, but not a window either, it always goes on top/bottom
 		ElseIf Object.GY_Window(G\TypeHandle) = Null
@@ -3499,6 +3515,7 @@ Function GY_ActivateWindow2(GHandle)
 		; If it's a child
 		If G\Parent <> Null
 			G\ZPosition = G\Parent\ZPosition - 5
+			If G\AlwaysOnTop Then G\ZPosition = G\Parent\ZPosition - 7
 			If G\EN <> 0 Then GY_RecursiveEntityOrder(G\EN, G\ZPosition)
 		; If it's not a child, but not a window either, it always goes on top/bottom
 		ElseIf Object.GY_Window(G\TypeHandle) = Null

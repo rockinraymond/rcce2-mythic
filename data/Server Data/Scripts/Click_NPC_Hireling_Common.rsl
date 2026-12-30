@@ -26,6 +26,7 @@ Function Main()
 		CastShieldOption = 0
 		CastFeatherWeightOption = 0
 		CastProtectBladesOption = 0
+		ShareFoodOption = 0
 		If Leader = Player
 			Options$ = "Wait here|Come along|End your service|"
 			OptionNumber = 3
@@ -49,6 +50,9 @@ Function Main()
 				CastProtectBladesOption = OptionNumber
 				Options$ = Options$ + "Can you cast Protect from Blades on me?|"
 			EndIf
+			OptionNumber = OptionNumber + 1
+			ShareFoodOption = OptionNumber
+			Options$ = Options$ + "Can I share something with you?|"
 			Options$ = Options$ + "Goodbye"
 			Result = DialogInput(Player, Dialog, Options$, "|")
 		ElseIf Leader > 0
@@ -71,11 +75,11 @@ Function Main()
 			KillActor(Hireling)
 			Open = 0
 		ElseIf ActorLeader(Hireling) = Player And Result = CastCureLightOption And CastCureLightOption > 0
-			DialogOutput(Player, Dialog, "Aura begins casting Cure Light Wounds on you.", 255, 255, 255)
+			Output(Player, "Aura begins casting Cure Light Wounds on you.", 255, 255, 255)
 			ThreadExecute("Spell_Healing", "Spell_CureLightWounds", Hireling, Player, "0,229")
 			Open = 0
 		ElseIf ActorLeader(Hireling) = Player And Result = CastProtectEvilOption And CastProtectEvilOption > 0
-			DialogOutput(Player, Dialog, "Apoqulis begins casting Protect From Evil on you.", 255, 255, 255)
+			Output(Player, "Apoqulis begins casting Protect From Evil on you.", 255, 255, 255)
 			ThreadExecute("Spell_ModifyStat", "Spell_ProtectEvil", Hireling, Player, "0,236")
 			Open = 0
 		ElseIf ActorLeader(Hireling) = Player And Result = CastShieldOption And CastShieldOption > 0
@@ -83,13 +87,15 @@ Function Main()
 			ThreadExecute("Spell_ModifyStat", "Spell_Shield", Hireling, Player, "0,217")
 			Open = 0
 		ElseIf ActorLeader(Hireling) = Player And Result = CastFeatherWeightOption And CastFeatherWeightOption > 0
-			DialogOutput(Player, Dialog, "Lucas begins casting Feather Weight on you.", 255, 255, 255)
+			Output(Player, "Lucas begins casting Feather Weight on you.", 255, 255, 255)
 			ThreadExecute("Spell_ModifyStat", "Spell_FeatherWeight", Hireling, Player, "0,200")
 			Open = 0
 		ElseIf ActorLeader(Hireling) = Player And Result = CastProtectBladesOption And CastProtectBladesOption > 0
-			DialogOutput(Player, Dialog, "Lucas begins casting Protect from Blades on you.", 255, 255, 255)
+			Output(Player, "Lucas begins casting Protect from Blades on you.", 255, 255, 255)
 			ThreadExecute("Spell_ModifyStat", "Spell_ResistSlash", Hireling, Player, "0,214")
 			Open = 0
+		ElseIf ActorLeader(Hireling) = Player And Result = ShareFoodOption And ShareFoodOption > 0
+			ShareFoodWithFollower(Player, Hireling, Dialog)
 		ElseIf ActorLeader(Hireling) = 0 And Result = 1
 			DialogOutput(Player, Dialog, HirelingCapabilities$(Hireling), 255, 255, 255)
 		ElseIf ActorLeader(Hireling) = 0 And Result = 2
@@ -100,6 +106,50 @@ Function Main()
 	Until Open = 0
 
 	CloseDialog(Player, Dialog)
+End Function
+
+Function ShareFoodWithFollower(Player, Hireling, Dialog)
+	FoodChoice = DialogInput(Player, Dialog, "Bread|Water|Holy Water|Never mind", "|")
+	If FoodChoice = 1
+		ShareConsumableWithFollower(Player, Hireling, Dialog, "Bread", "Health")
+	ElseIf FoodChoice = 2
+		ShareConsumableWithFollower(Player, Hireling, Dialog, "Water", "Mana")
+	ElseIf FoodChoice = 3
+		ShareConsumableWithFollower(Player, Hireling, Dialog, "Holy Water", "Spirit")
+	EndIf
+End Function
+
+Function ShareConsumableWithFollower(Player, Hireling, Dialog, ItemName$, ResourceName$)
+	If HasItem(Player, ItemName$, 1) = 0
+		DialogOutput(Player, Dialog, "You don't have any " + Lower(ItemName$) + " to share.", 255, 100, 100)
+		Return
+	EndIf
+
+	If Attribute(Hireling, "Health") <= 0
+		DialogOutput(Player, Dialog, Name(Hireling) + " cannot eat or drink while dead.", 255, 100, 100)
+		Return
+	EndIf
+
+	MaxValue = MaxAttribute(Hireling, ResourceName$)
+	CurrentValue = Attribute(Hireling, ResourceName$)
+	If MaxValue <= 0
+		DialogOutput(Player, Dialog, Name(Hireling) + " cannot benefit from " + Lower(ItemName$) + ".", 255, 100, 100)
+		Return
+	EndIf
+	If CurrentValue >= MaxValue
+		DialogOutput(Player, Dialog, Name(Hireling) + "'s " + Lower(ResourceName$) + " is already full; you keep the " + Lower(ItemName$) + ".", 255, 180, 100)
+		Return
+	EndIf
+
+	RecoveryAmount = Int(MaxValue * 0.45)
+	If RecoveryAmount < 1 Then RecoveryAmount = 1
+	NewValue = CurrentValue + RecoveryAmount
+	If NewValue > MaxValue Then NewValue = MaxValue
+	ActualRecovery = NewValue - CurrentValue
+
+	GiveItem(Player, ItemName$, -1)
+	SetAttribute(Hireling, ResourceName$, NewValue)
+	DialogOutput(Player, Dialog, "You share " + Lower(ItemName$) + " with " + Name(Hireling) + "; they recover " + ActualRecovery + " " + Lower(ResourceName$) + ".", 150, 255, 150)
 End Function
 
 Function HireNPC(Player, Hireling, Dialog, HireCostGold)
@@ -114,7 +164,7 @@ Function HireNPC(Player, Hireling, Dialog, HireCostGold)
 	If MaxFollowers < 0 Then MaxFollowers = 0
 	CurrentFollowers = CountNonImageFollowers(Player)
 	If CurrentFollowers >= MaxFollowers
-		DialogOutput(Player, Dialog, "You already have " + CurrentFollowers + " followers; that's your limit.", 255, 100, 100)
+		DialogOutput(Player, Dialog, "You already have as many hirelings as you can handle.", 255, 100, 100)
 		Return
 	EndIf
 

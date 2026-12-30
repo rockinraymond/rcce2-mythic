@@ -885,6 +885,9 @@ Function UpdateAttribute(AI.ActorInstance, Att, Value)
 			A2 = A2\NextInZone
 		Wend
 	EndIf
+	If Att = FindAttribute("Health") Or Att = FindAttribute("Mana") Or Att = FindAttribute("Spirit")
+		If AI\Leader <> Null Then SendPartyUpdate(AI\Leader) Else SendPartyUpdate(AI)
+	EndIf
 End Function
 
 ; Updates an attribute maximum and tells all players in zone about it
@@ -899,6 +902,9 @@ Function UpdateAttributeMax(AI.ActorInstance, Att, Value)
 			If A2\RNID > 0 Then RCE_Send(Host, A2\RNID, P_StatUpdate, Pa$, True)
 			A2 = A2\NextInZone
 		Wend
+	EndIf
+	If Att = FindAttribute("Health") Or Att = FindAttribute("Mana") Or Att = FindAttribute("Spirit")
+		If AI\Leader <> Null Then SendPartyUpdate(AI\Leader) Else SendPartyUpdate(AI)
 	EndIf
 End Function
 

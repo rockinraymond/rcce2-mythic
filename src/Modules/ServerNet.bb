@@ -85,6 +85,11 @@ Function UpdateNetwork()
 	For M.RCE_Message = Each RCE_Message
 		Select M\MessageType
 
+			; Party roster refresh request
+			Case P_PartyUpdate
+				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
+				If AI <> Null And Len(M\MessageData$) = 0 Then SendPartyUpdate(AI)
+
 			; Chat message
 			Case P_ChatMessage
 				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
@@ -2317,16 +2322,51 @@ End Function
 Function SendPartyUpdate(AI.ActorInstance)
 
 	P.Party = Object.Party(AI\PartyID)
-	If P <> Null
-		For i = 0 To 7
-			If P\Player[i] <> Null
-				Pa$ = ""
-				For j = 0 To 7
-					If P\Player[j] <> Null And j <> i Then Pa$ = Pa$ + RCE_StrFromInt$(Len(P\Player[j]\Name$), 1) + P\Player[j]\Name$
-				Next
-				RCE_Send(Host, P\Player[i]\RNID, P_PartyUpdate, Pa$, True)
-			EndIf
-		Next
-	EndIf
+	HealthStat = FindAttribute("Health")
+	ManaStat = FindAttribute("Mana")
+	SpiritStat = FindAttribute("Spirit")
+	PartyData$ = ""
+	PartyEntryCount = 0
+	For i = 0 To 7
+		Member.ActorInstance = Null
+		If P <> Null
+			Member = P\Player[i]
+		ElseIf i = 0 And AI\RNID > 0
+			Member = AI
+		EndIf
+		If Member <> Null
+			PartyData$ = PartyData$ + PartyActorData$(Member, 1, HealthStat, ManaStat, SpiritStat)
+			PartyEntryCount = PartyEntryCount + 1
+		EndIf
+	Next
 
+	For i = 0 To 7
+		Recipient.ActorInstance = Null
+		If P <> Null
+			Recipient = P\Player[i]
+		ElseIf i = 0 And AI\RNID > 0
+			Recipient = AI
+		EndIf
+		If Recipient <> Null
+			HirelingData$ = ""
+			HirelingEntryCount = 0
+			For Follower.ActorInstance = Each ActorInstance
+				If Follower\Leader = Recipient And Follower\RNID = -1
+					HirelingData$ = HirelingData$ + PartyActorData$(Follower, 0, HealthStat, ManaStat, SpiritStat)
+					HirelingEntryCount = HirelingEntryCount + 1
+				EndIf
+			Next
+			Pa$ = "S" + RCE_StrFromInt$(PartyEntryCount, 2) + RCE_StrFromInt$(HirelingEntryCount, 2) + PartyData$ + HirelingData$
+			RCE_Send(Host, Recipient\RNID, P_PartyUpdate, Pa$, True)
+		EndIf
+	Next
+
+End Function
+
+Function PartyActorData$(AI.ActorInstance, IsPlayer, HealthStat, ManaStat, SpiritStat)
+	Pa$ = RCE_StrFromInt$(IsPlayer, 1) + RCE_StrFromInt$(Len(AI\Name$), 1) + AI\Name$
+	Pa$ = Pa$ + RCE_StrFromInt$(AI\Attributes\Value[HealthStat], 2) + RCE_StrFromInt$(AI\Attributes\Maximum[HealthStat], 2)
+	Pa$ = Pa$ + RCE_StrFromInt$(AI\Attributes\Value[ManaStat], 2) + RCE_StrFromInt$(AI\Attributes\Maximum[ManaStat], 2)
+	Pa$ = Pa$ + RCE_StrFromInt$(AI\Attributes\Value[SpiritStat], 2) + RCE_StrFromInt$(AI\Attributes\Maximum[SpiritStat], 2)
+	Return Pa$
 End Function

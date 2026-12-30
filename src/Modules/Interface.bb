@@ -65,10 +65,24 @@ Global WTooltipReturn ; Set to an existing window when tooltip is created
 Global LTooltip ; Label only
 
 ; Party window
+Const PartyListVisibleRows = 4
 Global WParty, PartyVisible = False
-Global BPartyLeave
-Dim PartyName$(6)
-Dim LPartyName(6)
+Global BPartyLeave, PartyScroll, HirelingScroll
+Global PartyEntryCount, PartyFirstEntry, HirelingEntryCount, HirelingFirstEntry, PartyResourceDataAvailable
+Global PartyDataChanged = True, PartyRenderedFirstEntry = -1, HirelingRenderedFirstEntry = -1
+Global LHirelingMax, HirelingMaxLastDisplayed = -1
+Dim PartyName$(65535)
+Dim PartyHealth(65535), PartyHealthMax(65535)
+Dim PartyMana(65535), PartyManaMax(65535)
+Dim PartySpirit(65535), PartySpiritMax(65535)
+Dim HirelingName$(65535)
+Dim HirelingHealth(65535), HirelingHealthMax(65535)
+Dim HirelingMana(65535), HirelingManaMax(65535)
+Dim HirelingSpirit(65535), HirelingSpiritMax(65535)
+Dim LPartyName(PartyListVisibleRows - 1), LPartyHealth(PartyListVisibleRows - 1), LPartyMana(PartyListVisibleRows - 1), LPartySpirit(PartyListVisibleRows - 1)
+Dim LHirelingName(PartyListVisibleRows - 1), LHirelingHealth(PartyListVisibleRows - 1), LHirelingMana(PartyListVisibleRows - 1), LHirelingSpirit(PartyListVisibleRows - 1)
+Dim PPartyHealth(PartyListVisibleRows - 1), PPartyMana(PartyListVisibleRows - 1), PPartySpirit(PartyListVisibleRows - 1)
+Dim PHirelingHealth(PartyListVisibleRows - 1), PHirelingMana(PartyListVisibleRows - 1), PHirelingSpirit(PartyListVisibleRows - 1)
 
 ;##############################################################################################################
 ;	Menu window and options added by clan_fd on Mar 20, 2014

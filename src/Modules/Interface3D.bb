@@ -1703,19 +1703,146 @@ Function UpdateInterface()
 
 	; Update party window
 	If PartyVisible = True
-		For i = 0 To 6
-			If PartyName$(i) <> ""
+		CharismaValue = Me\Attributes\Value[FindAttribute("Charisma")]
+		CharismaBonus = 0
+		If CharismaValue >= 3 Then CharismaBonus = GetAttributeModifier(CharismaValue)
+		MaxHirelings = 2 + CharismaBonus
+		If MaxHirelings < 0 Then MaxHirelings = 0
+		If MaxHirelings <> HirelingMaxLastDisplayed
+			GY_UpdateLabel(LHirelingMax, "(Max Hirelings: " + MaxHirelings + ")")
+			HirelingMaxLastDisplayed = MaxHirelings
+		EndIf
+
+		If PartyEntryCount > PartyListVisibleRows
+			PartyInterval# = Float#(PartyListVisibleRows) / Float#(PartyEntryCount)
+		Else
+			PartyInterval# = 1.0
+		EndIf
+		GY_SetScrollBarInterval(PartyScroll, PartyInterval#)
+		GY_UpdateScrollBar(PartyScroll, GY_ScrollBarValue#(PartyScroll))
+		PartyFirstEntry = 0
+		If PartyEntryCount > PartyListVisibleRows
+			PartyFirstEntry = Int((GY_ScrollBarValue#(PartyScroll) / (1.0 - PartyInterval#)) * Float#(PartyEntryCount - PartyListVisibleRows))
+		EndIf
+
+		If HirelingEntryCount > PartyListVisibleRows
+			HirelingInterval# = Float#(PartyListVisibleRows) / Float#(HirelingEntryCount)
+		Else
+			HirelingInterval# = 1.0
+		EndIf
+		GY_SetScrollBarInterval(HirelingScroll, HirelingInterval#)
+		GY_UpdateScrollBar(HirelingScroll, GY_ScrollBarValue#(HirelingScroll))
+		HirelingFirstEntry = 0
+		If HirelingEntryCount > PartyListVisibleRows
+			HirelingFirstEntry = Int((GY_ScrollBarValue#(HirelingScroll) / (1.0 - HirelingInterval#)) * Float#(HirelingEntryCount - PartyListVisibleRows))
+		EndIf
+
+		If PartyFirstEntry <> PartyRenderedFirstEntry Or HirelingFirstEntry <> HirelingRenderedFirstEntry Or PartyDataChanged
+			For i = 0 To PartyListVisibleRows - 1
+				EntryIndex = PartyFirstEntry + i
+				If EntryIndex < PartyEntryCount And PartyName$(EntryIndex) <> ""
+					GY_UpdateLabel(LPartyName(i), PartyName$(EntryIndex), 0, 255, 0)
+					GY_GadgetAlpha(PPartyHealth(i), 1.0)
+					GY_GadgetAlpha(PPartyMana(i), 1.0)
+					GY_GadgetAlpha(PPartySpirit(i), 1.0)
+					If PartyResourceDataAvailable
+						PartyBarValue# = 0.0
+						If PartyHealthMax(EntryIndex) > 0 Then PartyBarValue# = (Float#(PartyHealth(EntryIndex)) / Float#(PartyHealthMax(EntryIndex))) * 100.0
+						If PartyBarValue# < 0.0 Then PartyBarValue# = 0.0
+						GY_UpdateProgressBar(PPartyHealth(i), PartyBarValue#)
+						GY_UpdateLabel(LPartyHealth(i), Trim$(Str$(PartyHealth(EntryIndex))) + "/" + Trim$(Str$(PartyHealthMax(EntryIndex))), 255, 255, 255)
+						PartyBarValue# = 0.0
+						If PartyManaMax(EntryIndex) > 0 Then PartyBarValue# = (Float#(PartyMana(EntryIndex)) / Float#(PartyManaMax(EntryIndex))) * 100.0
+						If PartyBarValue# < 0.0 Then PartyBarValue# = 0.0
+						GY_UpdateProgressBar(PPartyMana(i), PartyBarValue#)
+						GY_UpdateLabel(LPartyMana(i), Trim$(Str$(PartyMana(EntryIndex))) + "/" + Trim$(Str$(PartyManaMax(EntryIndex))), 255, 255, 255)
+						PartyBarValue# = 0.0
+						If PartySpiritMax(EntryIndex) > 0 Then PartyBarValue# = (Float#(PartySpirit(EntryIndex)) / Float#(PartySpiritMax(EntryIndex))) * 100.0
+						If PartyBarValue# < 0.0 Then PartyBarValue# = 0.0
+						GY_UpdateProgressBar(PPartySpirit(i), PartyBarValue#)
+						GY_UpdateLabel(LPartySpirit(i), Trim$(Str$(PartySpirit(EntryIndex))) + "/" + Trim$(Str$(PartySpiritMax(EntryIndex))), 255, 255, 255)
+					Else
+						GY_UpdateProgressBar(PPartyHealth(i), 0)
+						GY_UpdateProgressBar(PPartyMana(i), 0)
+						GY_UpdateProgressBar(PPartySpirit(i), 0)
+						GY_UpdateLabel(LPartyHealth(i), "", 255, 255, 255)
+						GY_UpdateLabel(LPartyMana(i), "", 255, 255, 255)
+						GY_UpdateLabel(LPartySpirit(i), "", 255, 255, 255)
+					EndIf
+				Else
+					GY_UpdateLabel(LPartyName(i), "", 0, 255, 0)
+					GY_GadgetAlpha(PPartyHealth(i), 0.0)
+					GY_GadgetAlpha(PPartyMana(i), 0.0)
+					GY_GadgetAlpha(PPartySpirit(i), 0.0)
+					GY_UpdateProgressBar(PPartyHealth(i), 0)
+					GY_UpdateProgressBar(PPartyMana(i), 0)
+					GY_UpdateProgressBar(PPartySpirit(i), 0)
+					GY_UpdateLabel(LPartyHealth(i), "", 255, 255, 255)
+					GY_UpdateLabel(LPartyMana(i), "", 255, 255, 255)
+					GY_UpdateLabel(LPartySpirit(i), "", 255, 255, 255)
+				EndIf
+				EntryIndex = HirelingFirstEntry + i
+				If EntryIndex < HirelingEntryCount And HirelingName$(EntryIndex) <> ""
+					GY_UpdateLabel(LHirelingName(i), HirelingName$(EntryIndex), 255, 255, 255)
+					GY_GadgetAlpha(PHirelingHealth(i), 1.0)
+					GY_GadgetAlpha(PHirelingMana(i), 1.0)
+					GY_GadgetAlpha(PHirelingSpirit(i), 1.0)
+					If PartyResourceDataAvailable
+						PartyBarValue# = 0.0
+						If HirelingHealthMax(EntryIndex) > 0 Then PartyBarValue# = (Float#(HirelingHealth(EntryIndex)) / Float#(HirelingHealthMax(EntryIndex))) * 100.0
+						If PartyBarValue# < 0.0 Then PartyBarValue# = 0.0
+						GY_UpdateProgressBar(PHirelingHealth(i), PartyBarValue#)
+						GY_UpdateLabel(LHirelingHealth(i), Trim$(Str$(HirelingHealth(EntryIndex))) + "/" + Trim$(Str$(HirelingHealthMax(EntryIndex))), 255, 255, 255)
+						PartyBarValue# = 0.0
+						If HirelingManaMax(EntryIndex) > 0 Then PartyBarValue# = (Float#(HirelingMana(EntryIndex)) / Float#(HirelingManaMax(EntryIndex))) * 100.0
+						If PartyBarValue# < 0.0 Then PartyBarValue# = 0.0
+						GY_UpdateProgressBar(PHirelingMana(i), PartyBarValue#)
+						GY_UpdateLabel(LHirelingMana(i), Trim$(Str$(HirelingMana(EntryIndex))) + "/" + Trim$(Str$(HirelingManaMax(EntryIndex))), 255, 255, 255)
+						PartyBarValue# = 0.0
+						If HirelingSpiritMax(EntryIndex) > 0 Then PartyBarValue# = (Float#(HirelingSpirit(EntryIndex)) / Float#(HirelingSpiritMax(EntryIndex))) * 100.0
+						If PartyBarValue# < 0.0 Then PartyBarValue# = 0.0
+						GY_UpdateProgressBar(PHirelingSpirit(i), PartyBarValue#)
+						GY_UpdateLabel(LHirelingSpirit(i), Trim$(Str$(HirelingSpirit(EntryIndex))) + "/" + Trim$(Str$(HirelingSpiritMax(EntryIndex))), 255, 255, 255)
+					Else
+						GY_UpdateProgressBar(PHirelingHealth(i), 0)
+						GY_UpdateProgressBar(PHirelingMana(i), 0)
+						GY_UpdateProgressBar(PHirelingSpirit(i), 0)
+						GY_UpdateLabel(LHirelingHealth(i), "", 255, 255, 255)
+						GY_UpdateLabel(LHirelingMana(i), "", 255, 255, 255)
+						GY_UpdateLabel(LHirelingSpirit(i), "", 255, 255, 255)
+					EndIf
+				Else
+					GY_UpdateLabel(LHirelingName(i), "", 255, 255, 255)
+					GY_GadgetAlpha(PHirelingHealth(i), 0.0)
+					GY_GadgetAlpha(PHirelingMana(i), 0.0)
+					GY_GadgetAlpha(PHirelingSpirit(i), 0.0)
+					GY_UpdateProgressBar(PHirelingHealth(i), 0)
+					GY_UpdateProgressBar(PHirelingMana(i), 0)
+					GY_UpdateProgressBar(PHirelingSpirit(i), 0)
+					GY_UpdateLabel(LHirelingHealth(i), "", 255, 255, 255)
+					GY_UpdateLabel(LHirelingMana(i), "", 255, 255, 255)
+					GY_UpdateLabel(LHirelingSpirit(i), "", 255, 255, 255)
+				EndIf
+			Next
+			PartyRenderedFirstEntry = PartyFirstEntry
+			HirelingRenderedFirstEntry = HirelingFirstEntry
+			PartyDataChanged = False
+		EndIf
+
+		For i = 0 To PartyListVisibleRows - 1
+			EntryIndex = PartyFirstEntry + i
+			If EntryIndex < PartyEntryCount
 				If GY_MouseHovering(LPartyName(i)) = True
-					GY_UpdateLabel(LPartyName(i), PartyName$(i), 0, 125, 255)
-					If GY_LeftClick And GY_WindowActive(WParty)
+					GY_UpdateLabel(LPartyName(i), PartyName$(EntryIndex), 0, 125, 255)
+					If PartyName$(EntryIndex) <> Me\Name$ And GY_LeftClick And GY_WindowActive(WParty)
 						ChatEntry\Alpha# = 1.0
 						GY_GadgetAlpha(ChatEntry\Component, 1.0)
 						GY_ActivateTextField(ChatEntry\Component)
 						GY_SetButtonState(BChat, True)
-						GY_UpdateTextField(ChatEntry\Component, "/p " + PartyName$(i) + " ")
+						GY_UpdateTextField(ChatEntry\Component, "/p " + PartyName$(EntryIndex) + " ")
 					EndIf
 				Else
-					GY_UpdateLabel(LPartyName(i), PartyName$(i), 0, 255, 0)
+					GY_UpdateLabel(LPartyName(i), PartyName$(EntryIndex), 0, 255, 0)
 				EndIf
 			EndIf
 		Next
@@ -3320,6 +3447,8 @@ EndIf
 			If PartyVisible = True
 				GY_GadgetAlpha(WParty, 1.0, True)
 				GY_ActivateWindow(WParty)
+				PartyDataChanged = True
+				RCE_Send(Connection, PeerToHost, P_PartyUpdate, "", True)
 			Else
 				GY_GadgetAlpha(WParty, 0.0, True)
 				GY_LockGadget(WParty, False)
@@ -4235,15 +4364,44 @@ Function CreateInterface()
 	TAmount = GY_CreateTextField(WAmount, 0.05, 0.55, 0.7, 2, 5)
 
 	; Party window
-	WParty = GY_CreateWindow(LanguageString$(LS_Party), 0.3, 0.3, 0.4, 0.4, True, True, False, LoadTexture("Data\Textures\GUI\PartyBG.png"))
-	BPartyLeave = GY_CreateButton(WParty, 0.6, 0.85, 0.35, 0.1, LanguageString$(LS_LeaveParty))
-	Y# = 0.05
-	For i = 0 To 6
-		LPartyName(i) = GY_CreateLabel(WParty, 0.05, Y#, "LONGEST PLAYER NAME GOES HERE!")
-		Y# = Y# + 0.07
-	Next
-	For i = 0 To 6
-		GY_UpdateLabel(LPartyName(i), "", 0, 255, 0)
+	WParty = GY_CreateWindow(LanguageString$(LS_Party), 0.29, 0.15, 0.32, 0.5, True, True, False, LoadTexture("Data\Textures\GUI\PartyBG.png"))
+	GY_CreateLabel(WParty, 0.05, 0.04, "Party Members", 255, 255, 255)
+	GY_CreateLabel(WParty, 0.52, 0.04, "Health", 255, 70, 70)
+	GY_CreateLabel(WParty, 0.67, 0.04, "Mana", 80, 150, 255)
+	GY_CreateLabel(WParty, 0.81, 0.04, "Spirit", 255, 220, 50)
+	PartyScroll = GY_CreateScrollBar(WParty, 0.94, 0.09, 0.04, 0.25, 1.0)
+	GY_CreateLabel(WParty, 0.05, 0.38, "Hireling Followers", 255, 255, 255)
+	LHirelingMax = GY_CreateLabel(WParty, 0.5, 0.38, "(Max Hirelings: 0)", 255, 255, 255)
+	GY_CreateLabel(WParty, 0.52, 0.42, "Health", 255, 70, 70)
+	GY_CreateLabel(WParty, 0.67, 0.42, "Mana", 80, 150, 255)
+	GY_CreateLabel(WParty, 0.81, 0.42, "Spirit", 255, 220, 50)
+	HirelingScroll = GY_CreateScrollBar(WParty, 0.94, 0.45, 0.04, 0.25, 1.0)
+	BPartyLeave = GY_CreateButton(WParty, 0.61, 0.82, 0.34, 0.09, LanguageString$(LS_LeaveParty))
+	PartyY# = 0.1
+	HirelingY# = 0.46
+	For i = 0 To PartyListVisibleRows - 1
+		LPartyName(i) = GY_CreateLabel(WParty, 0.05, PartyY#, "LONGEST PLAYER NAME GOES HERE!")
+		PPartyHealth(i) = GY_CreateProgressBar(WParty, 0.51, PartyY#, 0.12, 0.022, 0, 100, 255, 70, 70)
+		PPartyMana(i) = GY_CreateProgressBar(WParty, 0.66, PartyY#, 0.12, 0.022, 0, 100, 80, 80, 255)
+		PPartySpirit(i) = GY_CreateProgressBar(WParty, 0.81, PartyY#, 0.12, 0.022, 0, 100, 185, 160, 50)
+		LPartyHealth(i) = GY_CreateLabel(WParty, 0.57, PartyY# - 0.018, "000/000", 255, 255, 255, Justify_Centre)
+		GY_SetLabelOnTop(LPartyHealth(i))
+		LPartyMana(i) = GY_CreateLabel(WParty, 0.72, PartyY# - 0.018, "000/000", 255, 255, 255, Justify_Centre)
+		GY_SetLabelOnTop(LPartyMana(i))
+		LPartySpirit(i) = GY_CreateLabel(WParty, 0.87, PartyY# - 0.018, "000/000", 255, 255, 255, Justify_Centre)
+		GY_SetLabelOnTop(LPartySpirit(i))
+		LHirelingName(i) = GY_CreateLabel(WParty, 0.05, HirelingY#, "LONGEST HIRELING NAME GOES HERE!")
+		PHirelingHealth(i) = GY_CreateProgressBar(WParty, 0.51, HirelingY#, 0.12, 0.022, 0, 100, 255, 70, 70)
+		PHirelingMana(i) = GY_CreateProgressBar(WParty, 0.66, HirelingY#, 0.12, 0.022, 0, 100, 80, 80, 255)
+		PHirelingSpirit(i) = GY_CreateProgressBar(WParty, 0.81, HirelingY#, 0.12, 0.022, 0, 100, 185, 160, 50)
+		LHirelingHealth(i) = GY_CreateLabel(WParty, 0.57, HirelingY# - 0.018, "000/0", 255, 255, 255, Justify_Centre)
+		GY_SetLabelOnTop(LHirelingHealth(i))
+		LHirelingMana(i) = GY_CreateLabel(WParty, 0.72, HirelingY# - 0.018, "000/000", 255, 255, 255, Justify_Centre)
+		GY_SetLabelOnTop(LHirelingMana(i))
+		LHirelingSpirit(i) = GY_CreateLabel(WParty, 0.87, HirelingY# - 0.018, "000/000", 255, 255, 255, Justify_Centre)
+		GY_SetLabelOnTop(LHirelingSpirit(i))
+		PartyY# = PartyY# + 0.04
+		HirelingY# = HirelingY# + 0.04
 	Next
 
 	; Spells (abilities) window
