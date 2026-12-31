@@ -9,6 +9,8 @@ Function Main()
 	Player = Actor()
 
 	;Attributes and Skill Bonuses
+	ApplyAttributeBonus(Player, "Health")
+	ApplyAttributeBonus(Player, "Mana")
 	ApplyAttributeBonus(Player, "Strength")
 	ApplyAttributeBonus(Player, "Dexterity")
 	ApplyAttributeBonus(Player, "Toughness")
@@ -43,9 +45,9 @@ Function Main()
 
 	ApplyAttributeBonus(Player, "Arcane Casting")
 	ApplyAttributeBonus(Player, "Divine Casting")
-	; ApplyAttributeBonus(Player, "Druidic Spells")
-	; ApplyAttributeBonus(Player, "Illusion Spells")
-	; ApplyAttributeBonus(Player, "Necromancy")
+	ApplyAttributeBonus(Player, "Druidic Spells")
+	ApplyAttributeBonus(Player, "Illusion Spells")
+	ApplyAttributeBonus(Player, "Necromancy")
 
 	ApplyAttributeBonus(Player, "Stealth")
 	ApplyAttributeBonus(Player, "Trap Disarming")
@@ -55,6 +57,7 @@ Function Main()
 	ApplyAttributeBonus(Player, "Enchanting")
 	ApplyAttributeBonus(Player, "Alchemy")
 	ApplyAttributeBonus(Player, "Armorer")
+	ApplyAttributeBonus(Player, "Spirit")
 
 	;Resistances + Saving Throws
 	ApplyResistanceBonus(Player, "Blunt")
@@ -120,7 +123,7 @@ Function ApplyResistanceBonus(Player, AttributeName$)
 	PlayerRing3 = ActorRing(Player,3)
 	PlayerRing4 = ActorRing(Player,4)
 
-	AttributeBonusValue = ItemAttribute(PlayerBelt, AttributeName$, 1) + ItemAttribute(PlayerAmulet1, AttributeName$, 1) + ItemAttribute(PlayerAmulet2, AttributeName$, 1) + ItemAttribute(PlayerChest, AttributeName$,1) + ItemAttribute(PlayerFeet, AttributeName$,1) + ItemAttribute(PlayerHands, AttributeName$,1) + ItemAttribute(PlayerHat, AttributeName$,1) + ItemAttribute(PlayerLegs, AttributeName$,1) + ItemAttribute(PlayerShield, AttributeName$,1) +  ItemAttribute(PlayerWeapon, AttributeName$,1) + ItemAttribute(PlayerRing1, AttributeName$,1) + ItemAttribute(PlayerRing2, AttributeName$) + ItemAttribute(PlayerRing3, AttributeName$,1) +  ItemAttribute(PlayerRing4, AttributeName$, 1)
+	AttributeBonusValue = ItemAttribute(PlayerBelt, AttributeName$, 1) + ItemAttribute(PlayerAmulet1, AttributeName$, 1) + ItemAttribute(PlayerAmulet2, AttributeName$, 1) + ItemAttribute(PlayerChest, AttributeName$,1) + ItemAttribute(PlayerFeet, AttributeName$,1) + ItemAttribute(PlayerHands, AttributeName$,1) + ItemAttribute(PlayerHat, AttributeName$,1) + ItemAttribute(PlayerLegs, AttributeName$,1) + ItemAttribute(PlayerShield, AttributeName$,1) +  ItemAttribute(PlayerWeapon, AttributeName$,1) + ItemAttribute(PlayerRing1, AttributeName$,1) + ItemAttribute(PlayerRing2, AttributeName$,1) + ItemAttribute(PlayerRing3, AttributeName$,1) +  ItemAttribute(PlayerRing4, AttributeName$, 1)
 
 	If AttributeBonusValue <> 0
 		AddActorEffect(Player, AttributeName$ + "EquipBns", AttributeName$, AttributeBonusValue, 0, 0, 1)

@@ -1,0 +1,121 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	Killer = Actor()
+	DropZone$ = Parameter(16)
+	DropX# = Parameter(3)
+	DropY# = Parameter(4)
+	DropZ# = Parameter(5)
+
+	If Killer > 0
+		PartyMembers = CountPartyMembers(Killer)
+		PartySize = PartyMembers + 1
+		TotalCopper = Rand(100, 300)
+		CopperShare = Int(TotalCopper / PartySize)
+		KillerCopper = CopperShare + TotalCopper - (CopperShare * PartySize)
+		GiveKillMoney(Killer, KillerCopper)
+
+		For MemberIndex = 1 To PartyMembers
+			PartyPlayer = PartyMember(Killer, MemberIndex)
+			If PartyPlayer > 0 Then GiveKillMoney(PartyPlayer, CopperShare)
+		Next
+	EndIf
+
+	If DropZone$ = "" Then Return
+	LootRoll = Rand(1, 100)
+	If LootRoll <= 10
+		EquipmentName$ = RandomCommonEquipment$()
+		SpawnItem(EquipmentName$, 1, DropZone$, DropX# + Rand(-1, 1), DropY#, DropZ# + Rand(-1, 1))
+		NotifyKillParty(Killer, EquipmentName$ + " dropped on the ground.")
+	ElseIf LootRoll <= 35
+		IngredientName$ = RandomPotionIngredient$()
+		SpawnItem(IngredientName$, 1, DropZone$, DropX# + Rand(-1, 1), DropY#, DropZ# + Rand(-1, 1))
+		NotifyKillParty(Killer, IngredientName$ + " dropped on the ground.")
+	EndIf
+
+	If Rand(1, 100) <= 5
+		GemName$ = RandomGemName$()
+		SpawnItem(GemName$, 1, DropZone$, DropX# + Rand(-1, 1), DropY#, DropZ# + Rand(-1, 1))
+		NotifyKillParty(Killer, GemName$ + " dropped on the ground.")
+	EndIf
+End Function
+
+Function GiveKillMoney(Player, CopperAmount)
+	If Player <= 0 Or CopperAmount <= 0 Then Return
+	GoldAmount = Int(CopperAmount / 100)
+	RemainingCopper = CopperAmount - (GoldAmount * 100)
+	SilverAmount = Int(RemainingCopper / 10)
+	CopperAmount = RemainingCopper - (SilverAmount * 10)
+	ChangeMoney(Player, GoldAmount * 100 + SilverAmount * 10 + CopperAmount)
+	Output(Player, "You received " + GoldAmount + " gold, " + SilverAmount + " silver, and " + CopperAmount + " copper from the kill.", 255, 215, 0)
+End Function
+
+Function NotifyKillParty(Player, Message$)
+	If Player <= 0 Then Return
+	Output(Player, Message$, 255, 255, 0)
+	For MemberIndex = 1 To CountPartyMembers(Player)
+		PartyPlayer = PartyMember(Player, MemberIndex)
+		If PartyPlayer > 0 Then Output(PartyPlayer, Message$, 255, 255, 0)
+	Next
+End Function
+
+Function RandomCommonEquipment$()
+	Select Rand(1, 16)
+		Case 1 : Return "Hand Axe"
+		Case 2 : Return "Short Sword"
+		Case 3 : Return "Dagger"
+		Case 4 : Return "Cudgel"
+		Case 5 : Return "Short Spear"
+		Case 6 : Return "Leather Armor"
+		Case 7 : Return "Leather Cap"
+		Case 8 : Return "Leather Trousers"
+		Case 9 : Return "Leather Boots"
+		Case 10 : Return "Leather Gloves"
+		Case 11 : Return "Leather Belt"
+		Case 12 : Return "Round Shield"
+		Case 13 : Return "Clerical Robe"
+		Case 14 : Return "Blue Robe"
+		Case 15 : Return "Grey Robe"
+		Case 16 : Return "White Robe"
+	End Select
+	Return "Dagger"
+End Function
+
+Function RandomPotionIngredient$()
+	Select Rand(1, 19)
+		Case 1 : Return "Wild Berry"
+		Case 2 : Return "Mooncap Mushroom"
+		Case 3 : Return "Clear Quartz"
+		Case 4 : Return "Sunsilver Dust"
+		Case 5 : Return "Ancient Bones"
+		Case 6 : Return "Black Orchid Bloom"
+		Case 7 : Return "Wild Honeycomb"
+		Case 8 : Return "Wolf Fang"
+		Case 9 : Return "Gold Dust"
+		Case 10 : Return "Grave Ash"
+		Case 11 : Return "Alchemical Goop"
+		Case 12 : Return "Iron Dust"
+		Case 13 : Return "Skyfeather"
+		Case 14 : Return "Barbed Cactus Needles"
+		Case 15 : Return "Sunfruit"
+		Case 16 : Return "Silver Dust"
+		Case 17 : Return "Blackwood Tar"
+		Case 18 : Return "Pale Bone Dust"
+		Case 19 : Return "Zinc Dust"
+	End Select
+	Return "Wild Berry"
+End Function
+
+Function RandomGemName$()
+	Select Rand(1, 8)
+		Case 1 : Return "Topaz"
+		Case 2 : Return "Malachite"
+		Case 3 : Return "Amethyst"
+		Case 4 : Return "Garnet"
+		Case 5 : Return "Sapphire"
+		Case 6 : Return "Emerald"
+		Case 7 : Return "Ruby"
+		Case 8 : Return "Diamond"
+	End Select
+	Return "Topaz"
+End Function

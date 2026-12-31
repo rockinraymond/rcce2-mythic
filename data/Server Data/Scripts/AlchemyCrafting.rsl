@@ -1,0 +1,171 @@
+Using "RC_Core.rcm"
+
+Function Main()
+	OpenAlchemyCrafting()
+End Function
+
+Function OpenAlchemyCrafting()
+	OpenCrafting(Actor(), "AlchemyCrafting", "BrewPotion", 0, "Alchemy", "Brew Potion", "Select ingredients.")
+End Function
+
+Function BrewPotion()
+	Player = Actor()
+	Position1$ = Parameter(1)
+	Position2$ = Parameter(2)
+	Position3$ = Parameter(3)
+	Position4$ = Parameter(4)
+	Ingredient1% = SelectedItem(Player, Position1$)
+	Ingredient2% = SelectedItem(Player, Position2$)
+	Ingredient3% = SelectedItem(Player, Position3$)
+	Ingredient4% = SelectedItem(Player, Position4$)
+
+	If (Position1$ <> "" And Ingredient1 = 0) Or (Position2$ <> "" And Ingredient2 = 0) Or (Position3$ <> "" And Ingredient3 = 0) Or (Position4$ <> "" And Ingredient4 = 0)
+		Output(Player, "One of the selected ingredients is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If Not ValidSelectedCopies(Player, Position1$, Position2$, Position3$, Position4$)
+		Output(Player, "Your ingredient selection changed. Please try again.", 255, 100, 100)
+		Return
+	EndIf
+
+	IngredientName1$ = ItemName(Ingredient1)
+	IngredientName2$ = ItemName(Ingredient2)
+	IngredientName3$ = ItemName(Ingredient3)
+	IngredientName4$ = ItemName(Ingredient4)
+	IngredientCount = 0
+	If Position1$ <> "" Then IngredientCount = IngredientCount + 1
+	If Position2$ <> "" Then IngredientCount = IngredientCount + 1
+	If Position3$ <> "" Then IngredientCount = IngredientCount + 1
+	If Position4$ <> "" Then IngredientCount = IngredientCount + 1
+
+	Recipe = MatchPotionRecipe(IngredientName1$, IngredientName2$, IngredientName3$, IngredientName4$, IngredientCount)
+	If Recipe = 0
+		Output(Player, "Those ingredients do not match a known potion recipe.", 255, 180, 100)
+		Return
+	EndIf
+
+	Select Recipe
+		Case 1 : PotionName$ = "Potion of Healing" : RequiredSkill = 20
+		Case 2 : PotionName$ = "Potion of Arcana" : RequiredSkill = 20
+		Case 3 : PotionName$ = "Potion of Divinity" : RequiredSkill = 36
+		Case 4 : PotionName$ = "Potion of Invulnerability" : RequiredSkill = 100
+		Case 5 : PotionName$ = "Potion of Strength" : RequiredSkill = 52
+		Case 6 : PotionName$ = "Potion of Speed" : RequiredSkill = 52
+		Case 7 : PotionName$ = "Potion of Haste" : RequiredSkill = 84
+		Case 8 : PotionName$ = "Potion of Lightness" : RequiredSkill = 52
+		Case 9 : PotionName$ = "Potion of Invisibility" : RequiredSkill = 84
+		Case 10 : PotionName$ = "Potion of Heroism" : RequiredSkill = 68
+		Case 11 : PotionName$ = "Potion of Resist Fire" : RequiredSkill = 52
+		Case 12 : PotionName$ = "Potion of Resist Cold" : RequiredSkill = 52
+		Case 13 : PotionName$ = "Potion of Resist Shock" : RequiredSkill = 68
+		Case 14 : PotionName$ = "Potion of Resist Magic" : RequiredSkill = 100
+	End Select
+
+	AlchemySkill = Attribute(Player, "Alchemy")
+	SkillDifference = AlchemySkill - RequiredSkill
+	SuccessChance = 30 + (SkillDifference * 2)
+	If SuccessChance < 5 Then SuccessChance = 5
+	If SuccessChance > 95 Then SuccessChance = 95
+
+	If Rand(1, 100) > SuccessChance
+		LossChance = 85 - (SkillDifference * 2)
+		If LossChance < 5 Then LossChance = 5
+		If LossChance > 95 Then LossChance = 95
+		If Rand(1, 100) <= LossChance
+			LoseOneIngredient(Player, Position1$, Position2$, Position3$, Position4$)
+			Output(Player, "The brew failed and one ingredient was lost.", 255, 100, 100)
+		Else
+			Output(Player, "The brew failed, but you saved the ingredients.", 255, 180, 100)
+		EndIf
+		ZZADDSKILLXP(Player, "Alchemy", 5)
+		Return
+	EndIf
+
+	If Position1$ <> "" Then GiveItem(Player, IngredientName1$, -1)
+	If Position2$ <> "" Then GiveItem(Player, IngredientName2$, -1)
+	If Position3$ <> "" Then GiveItem(Player, IngredientName3$, -1)
+	If Position4$ <> "" Then GiveItem(Player, IngredientName4$, -1)
+	GiveItem(Player, PotionName$, 1)
+	ZZADDSKILLXP(Player, "Alchemy", 20 + RequiredSkill)
+	Output(Player, "You brewed " + PotionName$ + ".", 100, 255, 150)
+End Function
+
+Function MatchPotionRecipe(A$, B$, C$, D$, Count)
+	If RecipeMatches(A$, B$, C$, D$, Count, 2, "Wild Berry", "Mooncap Mushroom", "", "") Then Return 1
+	If RecipeMatches(A$, B$, C$, D$, Count, 2, "Clear Quartz", "Sunsilver Dust", "", "") Then Return 2
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Ancient Bones", "Black Orchid Bloom", "Wild Honeycomb", "") Then Return 3
+	If RecipeMatches(A$, B$, C$, D$, Count, 4, "Wolf Fang", "Gold Dust", "Grave Ash", "Alchemical Goop") Then Return 4
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Wolf Fang", "Wild Berry", "Iron Dust", "") Then Return 5
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Skyfeather", "Barbed Cactus Needles", "Sunfruit", "") Then Return 6
+	If RecipeMatches(A$, B$, C$, D$, Count, 4, "Skyfeather", "Wolf Fang", "Sunsilver Dust", "Silver Dust") Then Return 7
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Skyfeather", "Clear Quartz", "Blackwood Tar", "") Then Return 8
+	If RecipeMatches(A$, B$, C$, D$, Count, 4, "Black Orchid Bloom", "Alchemical Goop", "Silver Dust", "Pale Bone Dust") Then Return 9
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Wolf Fang", "Wild Honeycomb", "Gold Dust", "") Then Return 10
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Barbed Cactus Needles", "Grave Ash", "Gold Dust", "") Then Return 11
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Mooncap Mushroom", "Silver Dust", "Zinc Dust", "") Then Return 12
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Zinc Dust", "Clear Quartz", "Skyfeather", "") Then Return 13
+	If RecipeMatches(A$, B$, C$, D$, Count, 3, "Sunsilver Dust", "Black Orchid Bloom", "Amethyst", "") Then Return 14
+	Return 0
+End Function
+
+Function RecipeMatches(A$, B$, C$, D$, ActualCount, RequiredCount, R1$, R2$, R3$, R4$)
+	If ActualCount <> RequiredCount Then Return False
+	If R1$ <> "" And HasIngredient(A$, B$, C$, D$, R1$) = False Then Return False
+	If R2$ <> "" And HasIngredient(A$, B$, C$, D$, R2$) = False Then Return False
+	If R3$ <> "" And HasIngredient(A$, B$, C$, D$, R3$) = False Then Return False
+	If R4$ <> "" And HasIngredient(A$, B$, C$, D$, R4$) = False Then Return False
+	Return True
+End Function
+
+Function HasIngredient(A$, B$, C$, D$, Required$)
+	If A$ = Required$ Or B$ = Required$ Or C$ = Required$ Or D$ = Required$ Then Return True
+	Return False
+End Function
+
+Function SelectedItem(Player, Position$)
+	If Position$ = "" Then Return 0
+	BackpackPosition = Int(Position$)
+	If BackpackPosition < 1 Or BackpackPosition > 32 Then Return 0
+	Return ActorBackpack(Player, BackpackPosition)
+End Function
+
+Function SelectedCopies(Position$, A$, B$, C$, D$)
+	If Position$ = "" Then Return 0
+	PositionNumber = Int(Position$)
+	Result = 0
+	If A$ <> "" And Int(A$) = PositionNumber Then Result = Result + 1
+	If B$ <> "" And Int(B$) = PositionNumber Then Result = Result + 1
+	If C$ <> "" And Int(C$) = PositionNumber Then Result = Result + 1
+	If D$ <> "" And Int(D$) = PositionNumber Then Result = Result + 1
+	Return Result
+End Function
+
+Function ValidSelectedCopies(Player, A$, B$, C$, D$)
+	If A$ <> "" And SelectedCopies(A$, A$, B$, C$, D$) > BackpackCount(Player, Int(A$)) Then Return False
+	If B$ <> "" And SelectedCopies(B$, A$, B$, C$, D$) > BackpackCount(Player, Int(B$)) Then Return False
+	If C$ <> "" And SelectedCopies(C$, A$, B$, C$, D$) > BackpackCount(Player, Int(C$)) Then Return False
+	If D$ <> "" And SelectedCopies(D$, A$, B$, C$, D$) > BackpackCount(Player, Int(D$)) Then Return False
+	Return True
+End Function
+
+Function LoseOneIngredient(Player, A$, B$, C$, D$)
+	Count = 0
+	If A$ <> "" Then Count = Count + 1
+	If B$ <> "" Then Count = Count + 1
+	If C$ <> "" Then Count = Count + 1
+	If D$ <> "" Then Count = Count + 1
+	Choice = Rand(1, Count)
+	If A$ <> ""
+		Choice = Choice - 1
+		If Choice = 0 Then GiveItem(Player, ItemName(SelectedItem(Player, A$)), -1) : Return
+	EndIf
+	If B$ <> ""
+		Choice = Choice - 1
+		If Choice = 0 Then GiveItem(Player, ItemName(SelectedItem(Player, B$)), -1) : Return
+	EndIf
+	If C$ <> ""
+		Choice = Choice - 1
+		If Choice = 0 Then GiveItem(Player, ItemName(SelectedItem(Player, C$)), -1) : Return
+	EndIf
+	If D$ <> "" Then GiveItem(Player, ItemName(SelectedItem(Player, D$)), -1)
+End Function

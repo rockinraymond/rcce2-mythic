@@ -1129,7 +1129,9 @@ Function UpdateNetwork()
 					If SlotIndex >= 0 And SlotIndex < 50
 						If AI\Inventory\Items[SlotIndex] <> Null
 							If AI\Inventory\Amounts[SlotIndex] > 0	
-								ThreadScript("EnchantItem", "Main", Handle(AI), 0, Handle(AI\Inventory\Items[SlotIndex]))
+								If AI\Inventory\Items[SlotIndex]\Item\ItemType >= I_Weapon And AI\Inventory\Items[SlotIndex]\Item\ItemType <= I_Ring
+									ThreadScript("EnchantItem", "Main", Handle(AI), 0, Handle(AI\Inventory\Items[SlotIndex]))
+								EndIf
 							EndIf
 						EndIf
 					EndIf
@@ -1155,8 +1157,70 @@ Function UpdateNetwork()
 					If SlotIndex >= 0 And SlotIndex < 50
 						If AI\Inventory\Items[SlotIndex] <> Null
 							If AI\Inventory\Amounts[SlotIndex] > 0	
-								ThreadScript("DismantleItem", "Main", Handle(AI), 0, Handle(AI\Inventory\Items[SlotIndex]))
+								If AI\Inventory\Items[SlotIndex]\Item\ItemType >= I_Weapon And AI\Inventory\Items[SlotIndex]\Item\ItemType <= I_Ring
+									ThreadScript("DismantleItem", "Main", Handle(AI), 0, Handle(AI\Inventory\Items[SlotIndex]))
+								EndIf
 							EndIf
+						EndIf
+					EndIf
+				EndIf
+
+			Case P_Crafting
+				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
+				If AI <> Null
+					CS.CraftingSession = Null
+					If Len(M\MessageData$) >= 5
+						SessionHandle = RCE_IntFromStr(Mid$(M\MessageData$, 2, 4))
+						For ThisCS.CraftingSession = Each CraftingSession
+							If ThisCS\SessionHandle = SessionHandle And ThisCS\Actor = AI
+								CS = ThisCS
+								Exit
+							EndIf
+						Next
+					EndIf
+
+					If CS <> Null
+						If Left$(M\MessageData$, 1) = "X" And Len(M\MessageData$) = 5
+							Delete CS
+						ElseIf Left$(M\MessageData$, 1) = "C" And Len(M\MessageData$) = 13
+							Valid = True
+							SelectedCount = 0
+							Selection$ = ""
+							For i = 0 To 3
+								SlotIndex = RCE_IntFromStr(Mid$(M\MessageData$, 6 + (i * 2), 2))
+								If SlotIndex <> 99
+									SelectedCount = SelectedCount + 1
+									If SlotIndex < SlotI_Backpack Or SlotIndex > Slots_Inventory
+										Valid = False
+									ElseIf AI\Inventory\Items[SlotIndex] = Null Or AI\Inventory\Amounts[SlotIndex] < 1
+										Valid = False
+									Else
+										UseCount = 0
+										For j = 0 To 3
+											If RCE_IntFromStr(Mid$(M\MessageData$, 6 + (j * 2), 2)) = SlotIndex
+												UseCount = UseCount + 1
+											EndIf
+										Next
+										If AI\Inventory\Amounts[SlotIndex] < UseCount Then Valid = False
+										; Scripts use one-based backpack positions, not absolute inventory indexes.
+										If Selection$ <> "" Then Selection$ = Selection$ + ","
+										Selection$ = Selection$ + Str$(SlotIndex - SlotI_Backpack + 1)
+									EndIf
+								EndIf
+							Next
+							For i = SelectedCount To 3
+								Selection$ = Selection$ + ","
+							Next
+							If CS\ContextItemHandle <> 0
+								Selection$ = Selection$ + "," + Str$(CS\ContextItemHandle)
+							EndIf
+
+							If Valid = True And SelectedCount > 0
+								ThreadScript(CS\ScriptName$, CS\FunctionName$, Handle(AI), 0, Selection$)
+							Else
+								BVM_OUTPUT(Handle(AI), "Your crafting selection is no longer valid.", 255, 100, 100)
+							EndIf
+							Delete CS
 						EndIf
 					EndIf
 				EndIf

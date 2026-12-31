@@ -77,7 +77,7 @@ Function BVM_InitStringConst_BVM_MAIN_CMD_SET_DEF_$()
 	s = s + "Function ITEMMASS<BVM_ITEMMASS>%(PARAM1%)"+Chr(10)
 	s = s + "Function ITEMRANGE<BVM_ITEMRANGE>#(PARAM1%)"+Chr(10)
 	s = s + "Function ITEMDAMAGE<BVM_ITEMDAMAGE>%(PARAM1%)"+Chr(10)
-	s = s + "Function ITEMDAMAGETYPE<BVM_ITEMDAMAGETYPE>$(PARAM1%)"+Chr(10)
+	s = s + "Function ITEMDAMAGETYPE<BVM_ITEMDAMAGETYPE>$(PARAM1%, PARAM2%=0)"+Chr(10)
 	s = s + "Function ZZSETITEMDAMAGETYPE<BVM_ZZSETITEMDAMAGETYPE>%(PARAM1%,PARAM2$)"+Chr(10)
 	s = s + "Function ITEMWEAPONTYPE<BVM_ITEMWEAPONTYPE>%(PARAM1%)"+Chr(10)
 	s = s + "Function ZZITEMWEAPONCLASS<BVM_ZZITEMWEAPONCLASS>%(PARAM1%)"+Chr(10)
@@ -87,7 +87,7 @@ Function BVM_InitStringConst_BVM_MAIN_CMD_SET_DEF_$()
 	s = s + "Function ITEMMISCDATA<BVM_ITEMMISCDATA>$(PARAM1%)"+Chr(10)
 	s = s + "Function ITEMHEALTH<BVM_ITEMHEALTH>%(PARAM1%)"+Chr(10)
 	s = s + "Function SETITEMHEALTH<BVM_SETITEMHEALTH>(PARAM1%, PARAM2%)"+Chr(10)
-	s = s + "Function ITEMATTRIBUTE<BVM_ITEMATTRIBUTE>%(PARAM1%, PARAM2$, PARAM3% = 0)"+Chr(10)
+	s = s + "Function ITEMATTRIBUTE<BVM_ITEMATTRIBUTE>%(PARAM1%, PARAM2$, PARAM3% = 0, PARAM4%=0)"+Chr(10)
 	s = s + "Function ZZLASTSPAWNEDITEM<BVM_ZZLASTSPAWNEDITEM>%(PARAM1$, PARAM2% = 0)"+Chr(10)
 	s = s + "Function ZZSETITEMATTRIBUTE<BVM_ZZSETITEMATTRIBUTE>%(PARAM1%, PARAM2$, PARAM3%)"+Chr(10)
 	s = s + "Function ZZSETITEMRESISTANCE<BVM_ZZSETITEMRESISTANCE>%(PARAM1%, PARAM2$, PARAM3%)"+Chr(10)
@@ -213,9 +213,10 @@ Function BVM_InitStringConst_BVM_MAIN_CMD_SET_DEF_$()
 	s = s + "Function FIRSTACTORINZONE<BVM_FIRSTACTORINZONE>%(PARAM1$, PARAM2%=0)"+Chr(10)
 	s = s + "Function NEXTACTORINZONE<BVM_NEXTACTORINZONE>%(PARAM1%)"+Chr(10)
 	s = s + "Function OPENTRADING<BVM_OPENTRADING>(PARAM1%, PARAM2%)"+Chr(10)
+	s = s + "Function OPENCRAFTING<BVM_OPENCRAFTING>(PARAM1%, SCRIPTNAME$, FUNCTIONNAME$ = "+Chr(34)+"Main"+Chr(34)+", PARAM4%=0, PARAM5$="+Chr(34)+"Crafting"+Chr(34)+", PARAM6$="+Chr(34)+"Combine"+Chr(34)+", PARAM7$="+Chr(34)+"Click backpack items to add."+Chr(34)+")"+Chr(10)
 	s = s + "Function SETACTORGLOBAL<BVM_SETACTORGLOBAL>(PARAM1%, PARAM2%, PARAM3$)"+Chr(10)
 	s = s + "Function ACTORGLOBAL<BVM_ACTORGLOBAL>$(PARAM1%, PARAM2%)"+Chr(10)
-	s = s + "Function GIVEITEM<BVM_GIVEITEM>(PARAM1%, PARAM2$, PARAM3%=1)"+Chr(10)
+	s = s + "Function GIVEITEM<BVM_GIVEITEM>(PARAM1%, PARAM2$, PARAM3%=1, PARAM4%=0)"+Chr(10)
 	s = s + "Function HASITEM<BVM_HASITEM>%(PARAM1%, PARAM2$, PARAM3%=1)"+Chr(10)
 	s = s + "Function BUBBLEOUTPUT<BVM_BUBBLEOUTPUT>(PARAM1%, PARAM2$, PARAM3%=255, PARAM4%=255, PARAM5%=255)"+Chr(10)
 	s = s + "Function OUTPUT<BVM_OUTPUT>(PARAM1%, PARAM2$, PARAM3%=255, PARAM4%=255, PARAM5%=255)"+Chr(10)
@@ -948,10 +949,11 @@ Function BVM_Invoke%(withTimeOut% = 0)
 			Case 387
 				BVM_PushString(BVM_GETWAITRESULT())
 			Case 388
+				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
-				BVM_GIVEITEM(iparam0%, sparam1$, iparam2%)
+				BVM_GIVEITEM(iparam0%, sparam1$, iparam2%, iparam3%)
 			Case 389
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
@@ -1001,16 +1003,18 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ITEMARMOR(iparam0%))
 			Case 403
+				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_ITEMATTRIBUTE(iparam0%, sparam1$,iparam2%))
+				BVM_PushInt(BVM_ITEMATTRIBUTE(iparam0%, sparam1$, iparam2%, iparam3%))
 			Case 404
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ITEMDAMAGE(iparam0%))
 			Case 405
+				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PushString(BVM_ITEMDAMAGETYPE(iparam0%))
+				BVM_PushString(BVM_ITEMDAMAGETYPE(iparam0%, iparam1%))
 			Case 406
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ITEMHEALTH(iparam0%))
@@ -1129,125 +1133,134 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_NEXTACTORINZONE(iparam0%))
 			Case 440
+				sparam6$ = BVM_PopString()
+				sparam5$ = BVM_PopString()
+				sparam4$ = BVM_PopString()
+				iparam1% = BVM_PopInt()
+				sparam2$ = BVM_PopString()
+				sparam1$ = BVM_PopString()
+				iparam0% = BVM_PopInt()
+				BVM_OPENCRAFTING(iparam0%, sparam1$, sparam2$, iparam1%, sparam4$, sparam5$, sparam6$)
+			Case 441
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_OPENFILE(sparam0$))
-			Case 441
+			Case 442
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_OPENTRADING(iparam0%, iparam1%)
-			Case 442
+			Case 443
 				iparam4% = BVM_PopInt()
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_OUTPUT(iparam0%, sparam1$, iparam2%, iparam3%, iparam4%)
-			Case 443
+			Case 444
 				iparam0% = BVM_PopInt()
 				BVM_PushString(BVM_PARAMETER(iparam0%))
-			Case 444
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_PARTYMEMBER(iparam0%, iparam1%))
 			Case 445
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(PeekByte(iparam0%, iparam1%))
+				BVM_PushInt(BVM_PARTYMEMBER(iparam0%, iparam1%))
 			Case 446
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PushFloat(PeekFloat(iparam0%, iparam1%))
+				BVM_PushInt(PeekByte(iparam0%, iparam1%))
 			Case 447
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(PeekInt(iparam0%, iparam1%))
+				BVM_PushFloat(PeekFloat(iparam0%, iparam1%))
 			Case 448
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(PeekShort(iparam0%, iparam1%))
+				BVM_PushInt(PeekInt(iparam0%, iparam1%))
 			Case 449
+				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PERSISTENT(iparam0%)
+				BVM_PushInt(PeekShort(iparam0%, iparam1%))
 			Case 450
 				iparam0% = BVM_PopInt()
-				BVM_PushString(BVM_PLAYERACCOUNTEMAIL(iparam0%))
+				BVM_PERSISTENT(iparam0%)
 			Case 451
 				iparam0% = BVM_PopInt()
-				BVM_PushString(BVM_PLAYERACCOUNTNAME(iparam0%))
+				BVM_PushString(BVM_PLAYERACCOUNTEMAIL(iparam0%))
 			Case 452
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_PLAYERINGAME(iparam0%))
+				BVM_PushString(BVM_PLAYERACCOUNTNAME(iparam0%))
 			Case 453
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_PLAYERISBANNED(iparam0%))
+				BVM_PushInt(BVM_PLAYERINGAME(iparam0%))
 			Case 454
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_PLAYERISDM(iparam0%))
+				BVM_PushInt(BVM_PLAYERISBANNED(iparam0%))
 			Case 455
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_PLAYERISGM(iparam0%))
+				BVM_PushInt(BVM_PLAYERISDM(iparam0%))
 			Case 456
+				iparam0% = BVM_PopInt()
+				BVM_PushInt(BVM_PLAYERISGM(iparam0%))
+			Case 457
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_PLAYERSINZONE(sparam0$, iparam1%))
-			Case 457
-				iparam2% = BVM_PopInt()
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				BVM_PLAYMUSIC(iparam0%, iparam1%, iparam2%)
 			Case 458
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_PLAYSOUND(iparam0%, iparam1%, iparam2%)
+				BVM_PLAYMUSIC(iparam0%, iparam1%, iparam2%)
 			Case 459
+				iparam2% = BVM_PopInt()
+				iparam1% = BVM_PopInt()
+				iparam0% = BVM_PopInt()
+				BVM_PLAYSOUND(iparam0%, iparam1%, iparam2%)
+			Case 460
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_PLAYSPEECH(iparam0%, iparam1%)
-			Case 460
+			Case 461
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				PokeByte(iparam0%, iparam1%, iparam2%)
-			Case 461
+			Case 462
 				fparam2# = BVM_PopFloat()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				PokeFloat(iparam0%, iparam1%, fparam2#)
-			Case 462
-				iparam2% = BVM_PopInt()
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				PokeInt(iparam0%, iparam1%, iparam2%)
 			Case 463
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				PokeShort(iparam0%, iparam1%, iparam2%)
+				PokeInt(iparam0%, iparam1%, iparam2%)
 			Case 464
+				iparam2% = BVM_PopInt()
+				iparam1% = BVM_PopInt()
+				iparam0% = BVM_PopInt()
+				PokeShort(iparam0%, iparam1%, iparam2%)
+			Case 465
 				sparam0$ = BVM_PopString()
 				Print(sparam0$)
-			Case 465
-				sparam1$ = BVM_PopString()
-				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_QUESTCOMPLETE(iparam0%, sparam1$))
 			Case 466
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
-				BVM_PushString(BVM_QUESTSTATUS(iparam0%, sparam1$))
+				BVM_PushInt(BVM_QUESTCOMPLETE(iparam0%, sparam1$))
 			Case 467
+				sparam1$ = BVM_PopString()
+				iparam0% = BVM_PopInt()
+				BVM_PushString(BVM_QUESTSTATUS(iparam0%, sparam1$))
+			Case 468
 				iparam0% = BVM_PopInt()
 				BVM_PushString(BVM_RACE(iparam0%))
-			Case 468
+			Case 469
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(Rand(iparam0%, iparam1%))
-			Case 469
+			Case 470
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDCLOSEDIALOG(iparam0%, iparam1%, iparam2%)
-			Case 470
+			Case 471
 				sparam11$ = BVM_PopString()
 				iparam10% = BVM_PopInt()
 				iparam9% = BVM_PopInt()
@@ -1261,19 +1274,19 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDCREATEPROGRESSBAR(iparam0%, iparam1%, iparam2%, iparam3%, iparam4%, fparam5#, fparam6#, fparam7#, fparam8#, iparam9%, iparam10%, sparam11$)
-			Case 471
+			Case 472
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDDELETEPROGRESSBAR(iparam0%, iparam1%, iparam2%)
-			Case 472
+			Case 473
 				sparam4$ = BVM_PopString()
 				sparam3$ = BVM_PopString()
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDDIALOGINPUT(iparam0%, iparam1%, iparam2%, sparam3$, sparam4$)
-			Case 473
+			Case 474
 				sparam6$ = BVM_PopString()
 				iparam5% = BVM_PopInt()
 				iparam4% = BVM_PopInt()
@@ -1282,112 +1295,112 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDDIALOGOUTPUT(iparam0%, iparam1%, iparam2%, iparam3%, iparam4%, iparam5%, sparam6$)
-			Case 474
+			Case 475
 				sparam4$ = BVM_PopString()
 				sparam3$ = BVM_PopString()
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDINPUT(iparam0%, iparam1%, iparam2%, sparam3$, sparam4$)
-			Case 475
+			Case 476
 				sparam4$ = BVM_PopString()
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDOPENDIALOG(iparam0%, iparam1%, iparam2%, iparam3%, sparam4$)
-			Case 476
+			Case 477
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				RCE_SENDUPDATEPROGRESSBAR(iparam0%, iparam1%, iparam2%, iparam3%)
-			Case 477
-				iparam0% = BVM_PopInt()
-				BVM_PushInt(ReadAvail(iparam0%))
 			Case 478
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(ReadByte(iparam0%))
+				BVM_PushInt(ReadAvail(iparam0%))
 			Case 479
+				iparam0% = BVM_PopInt()
+				BVM_PushInt(ReadByte(iparam0%))
+			Case 480
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(ReadBytes(iparam0%, iparam1%, iparam2%, iparam3%))
-			Case 480
+			Case 481
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_READFILE(sparam0$))
-			Case 481
-				iparam0% = BVM_PopInt()
-				BVM_PushFloat(ReadFloat(iparam0%))
 			Case 482
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(ReadInt(iparam0%))
+				BVM_PushFloat(ReadFloat(iparam0%))
 			Case 483
 				iparam0% = BVM_PopInt()
-				BVM_PushString(ReadLine(iparam0%))
+				BVM_PushInt(ReadInt(iparam0%))
 			Case 484
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(ReadShort(iparam0%))
+				BVM_PushString(ReadLine(iparam0%))
 			Case 485
 				iparam0% = BVM_PopInt()
-				BVM_PushString(ReadString(iparam0%))
+				BVM_PushInt(ReadShort(iparam0%))
 			Case 486
-				BVM_PushString(CurrentDate())
+				iparam0% = BVM_PopInt()
+				BVM_PushString(ReadString(iparam0%))
 			Case 487
-				BVM_PushString(CurrentTime())
+				BVM_PushString(CurrentDate())
 			Case 488
+				BVM_PushString(CurrentTime())
+			Case 489
 				iparam0% = BVM_PopInt()
 				BVM_PushString(BVM_RECVUDPMSG(iparam0%))
-			Case 489
-				BVM_REFRESHSCRIPTS()
 			Case 490
+				BVM_REFRESHSCRIPTS()
+			Case 491
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_REMOVEZONEINSTANCE(sparam0$, iparam1%)
-			Case 491
+			Case 492
 				sparam2$ = BVM_PopString()
 				sparam1$ = BVM_PopString()
 				sparam0$ = BVM_PopString()
 				BVM_PushString(Replace(sparam0$, sparam1$, sparam2$))
-			Case 492
+			Case 493
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_REPUTATION(iparam0%))
-			Case 493
+			Case 494
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_RESISTANCE(iparam0%, sparam1$))
-			Case 494
+			Case 495
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				ResizeBank(iparam0%, iparam1%)
-			Case 495
+			Case 496
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushString(Right(sparam0$, iparam1%))
-			Case 496
+			Case 497
 				fparam1# = BVM_PopFloat()
 				fparam0# = BVM_PopFloat()
 				BVM_PushFloat(Rnd(fparam0#, fparam1#))
-			Case 497
+			Case 498
 				fparam1# = BVM_PopFloat()
 				iparam0% = BVM_PopInt()
 				BVM_ROTATEACTOR(iparam0%, fparam1#)
-			Case 498
+			Case 499
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushString(RSet(sparam0$, iparam1%))
-			Case 499
+			Case 500
 				sparam0$ = BVM_PopString()
 				BVM_RUNTIMEERROR(sparam0$)
-			Case 500
-				BVM_SAVESTATE()
 			Case 501
+				BVM_SAVESTATE()
+			Case 502
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				;BVM_PushInt(BVM_SCENERYOWNER(sparam0$, iparam1%, iparam2%)) {##}
-			Case 502
+			Case 503
 				iparam6% = BVM_PopInt()
 				iparam5% = BVM_PopInt()
 				iparam4% = BVM_PopInt()
@@ -1396,59 +1409,55 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SCREENFLASH(iparam0%, iparam1%, iparam2%, iparam3%, iparam4%, iparam5%, iparam6%)
-			Case 503
+			Case 504
 				sparam0$ = BVM_PopString()
 				BVM_SCRIPTLOG(sparam0$)
-			Case 504
-				BVM_PushString(BVM_SEASON())
 			Case 505
+				BVM_PushString(BVM_SEASON())
+			Case 506
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(SeekFile(iparam0%, iparam1%))
-			Case 506
+			Case 507
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SENDUDPMSG(iparam0%, iparam1%, iparam2%)
-			Case 507
+			Case 508
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETABILITYLEVEL(iparam0%, sparam1$, iparam2%)
-			Case 508
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				BVM_SETACTORAISTATE(iparam0%, iparam1%)
 			Case 509
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETACTORBEARD(iparam0%, iparam1%)
+				BVM_SETACTORAISTATE(iparam0%, iparam1%)
 			Case 510
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETACTORCLOTHES(iparam0%, iparam1%)
+				BVM_SETACTORBEARD(iparam0%, iparam1%)
 			Case 511
+				iparam1% = BVM_PopInt()
+				iparam0% = BVM_PopInt()
+				BVM_SETACTORCLOTHES(iparam0%, iparam1%)
+			Case 512
 				fparam2# = BVM_PopFloat()
 				fparam1# = BVM_PopFloat()
 				iparam0% = BVM_PopInt()
 				BVM_SETACTORDESTINATION(iparam0%, fparam1#, fparam2#)
-			Case 512
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				BVM_SETACTORFACE(iparam0%, iparam1%)
 			Case 513
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETACTORGENDER(iparam0%, iparam1%)
+				BVM_SETACTORFACE(iparam0%, iparam1%)
 			Case 514
+				iparam1% = BVM_PopInt()
+				iparam0% = BVM_PopInt()
+				BVM_SETACTORGENDER(iparam0%, iparam1%)
+			Case 515
 				sparam2$ = BVM_PopString()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETACTORGLOBAL(iparam0%, iparam1%, sparam2$)
-			Case 515
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				BVM_SETACTORGROUP(iparam0%, iparam1%)
 			Case 516
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
@@ -1456,118 +1465,122 @@ Function BVM_Invoke%(withTimeOut% = 0)
 			Case 517
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETACTORHAIR(iparam0%, iparam1%)
+				BVM_SETACTORGROUP(iparam0%, iparam1%)
 			Case 518
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETACTORLEVEL(iparam0%, iparam1%)
+				BVM_SETACTORHAIR(iparam0%, iparam1%)
 			Case 519
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETACTORTARGET(iparam0%, iparam1%)
+				BVM_SETACTORLEVEL(iparam0%, iparam1%)
 			Case 520
+				iparam1% = BVM_PopInt()
+				iparam0% = BVM_PopInt()
+				BVM_SETACTORTARGET(iparam0%, iparam1%)
+			Case 521
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETATTRIBUTE(iparam0%, sparam1$, iparam2%)
-			Case 521
+			Case 522
 				sparam1$ = BVM_PopString()
 				sparam0$ = BVM_PopString()
 				SetEnv(sparam0$, sparam1$)
-			Case 522
+			Case 523
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETFACTIONRATING(iparam0%, sparam1$, iparam2%)
-			Case 523
+			Case 524
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETGOLD(iparam0%, iparam1%)
-			Case 524
+			Case 525
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETHOMEFACTION(iparam0%, sparam1$)
-			Case 525
-				iparam1% = BVM_PopInt()
-				iparam0% = BVM_PopInt()
-				BVM_SETITEMHEALTH(iparam0%, iparam1%)
 			Case 526
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
-				BVM_SETLEADER(iparam0%, iparam1%)
+				BVM_SETITEMHEALTH(iparam0%, iparam1%)
 			Case 527
+				iparam1% = BVM_PopInt()
+				iparam0% = BVM_PopInt()
+				BVM_SETLEADER(iparam0%, iparam1%)
+			Case 528
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETMAXATTRIBUTE(iparam0%, sparam1$, iparam2%)
-			Case 528
+			Case 529
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETMONEY(iparam0%, iparam1%)
-			Case 529
+			Case 530
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETNAME(iparam0%, sparam1$)
-			Case 530
+			Case 531
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				;BVM_SETOWNER(iparam0%, sparam1$, iparam2%, iparam3%) {##}
-			Case 531
+			Case 532
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETREPUTATION(iparam0%, iparam1%)
-			Case 532
+			Case 533
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETRESISTANCE(iparam0%, sparam1$, iparam2%)
-			Case 533
-				sparam1$ = BVM_PopString()
-				iparam0% = BVM_PopInt()
-				BVM_SETSUPERGLOBAL(iparam0%, sparam1$)
 			Case 534
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
-				BVM_SETTAG(iparam0%, sparam1$)
+				BVM_SETSUPERGLOBAL(iparam0%, sparam1$)
 			Case 535
+				sparam1$ = BVM_PopString()
+				iparam0% = BVM_PopInt()
+				BVM_SETTAG(iparam0%, sparam1$)
+			Case 536
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETWAITINFO(iparam0%, iparam1%)
-			Case 536
+			Case 537
 				iparam0% = BVM_PopInt()
 				BVM_SETWAITING(iparam0%)
-			Case 537
+			Case 538
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_SETWAITITEM(iparam0%, sparam1$, iparam2%)
-			Case 538
+			Case 539
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETWAITKILL(iparam0%, iparam1%, iparam2%)
-			Case 539
+			Case 540
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_SETWAITSPEAK(iparam0%, iparam1%)
-			Case 540
-				iparam0% = BVM_PopInt()
-				BVM_SETWAITSTART(iparam0%)
 			Case 541
 				iparam0% = BVM_PopInt()
-				BVM_SETWAITTIME(iparam0%)
+				BVM_SETWAITSTART(iparam0%)
 			Case 542
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(Sgn(iparam0%))
+				BVM_SETWAITTIME(iparam0%)
 			Case 543
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(sgn(iparam0%))
+				BVM_PushInt(Sgn(iparam0%))
 			Case 544
+				iparam0% = BVM_PopInt()
+				BVM_PushInt(sgn(iparam0%))
+			Case 545
 				fparam0# = BVM_PopFloat()
 				BVM_PushFloat(Sin(fparam0#))
-			Case 545
+			Case 546
 				iparam7% = BVM_PopInt()
 				sparam6$ = BVM_PopString()
 				sparam5$ = BVM_PopString()
@@ -1577,7 +1590,7 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_SPAWN(iparam0%, sparam1$, fparam2#, fparam3#, fparam4#, sparam5$, sparam6$, iparam7%))
-			Case 546
+			Case 547
 				iparam6% = BVM_PopInt()
 				fparam5# = BVM_PopFloat()
 				fparam4# = BVM_PopFloat()
@@ -1586,62 +1599,62 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_SPAWNITEM(sparam0$, iparam1%, sparam2$, fparam3#, fparam4#, fparam5#, iparam6%)
-			Case 547
+			Case 548
 				sparam2$ = BVM_PopString()
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushString(BVM_SPLIT(sparam0$, iparam1%, sparam2$))
-			Case 548
-				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_SQLACCOUNTID(iparam0%))
 			Case 549
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_SQLACTORID(iparam0%))
+				BVM_PushInt(BVM_SQLACCOUNTID(iparam0%))
 			Case 550
-				fparam0# = BVM_PopFloat()
-				BVM_PushFloat(Sqr(fparam0#))
+				iparam0% = BVM_PopInt()
+				BVM_PushInt(BVM_SQLACTORID(iparam0%))
 			Case 551
 				fparam0# = BVM_PopFloat()
-				BVM_PushFloat(sqr(fparam0#))
+				BVM_PushFloat(Sqr(fparam0#))
 			Case 552
+				fparam0# = BVM_PopFloat()
+				BVM_PushFloat(sqr(fparam0#))
+			Case 553
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushString(String(sparam0$, iparam1%))
-			Case 553
-				iparam0% = BVM_PopInt()
-				BVM_PushString(BVM_GETSUPERGLOBAL(iparam0%))
 			Case 554
 				iparam0% = BVM_PopInt()
-				BVM_PushString(BVM_TAG(iparam0%))
+				BVM_PushString(BVM_GETSUPERGLOBAL(iparam0%))
 			Case 555
+				iparam0% = BVM_PopInt()
+				BVM_PushString(BVM_TAG(iparam0%))
+			Case 556
 				fparam0# = BVM_PopFloat()
 				BVM_PushFloat(Tan(fparam0#))
-			Case 556
+			Case 557
 				sparam4$ = BVM_PopString()
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				sparam0$ = BVM_PopString()
 				BVM_THREADEXECUTE(sparam0$, sparam1$, iparam2%, iparam3%, sparam4$)
-			Case 557
+			Case 558
 				sparam0$ = BVM_PopString()
 				BVM_PushString(Trim(sparam0$))
-			Case 558
-				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_UDPMSGIP(iparam0%))
 			Case 559
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_UDPMSGPORT(iparam0%))
+				BVM_PushInt(BVM_UDPMSGIP(iparam0%))
 			Case 560
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_UDPSTREAMIP(iparam0%))
+				BVM_PushInt(BVM_UDPMSGPORT(iparam0%))
 			Case 561
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_UDPSTREAMPORT(iparam0%))
+				BVM_PushInt(BVM_UDPSTREAMIP(iparam0%))
 			Case 562
 				iparam0% = BVM_PopInt()
-				BVM_UDPTIMEOUTS(iparam0%)
+				BVM_PushInt(BVM_UDPSTREAMPORT(iparam0%))
 			Case 563
+				iparam0% = BVM_PopInt()
+				BVM_UDPTIMEOUTS(iparam0%)
+			Case 564
 				iparam5% = BVM_PopInt()
 				iparam4% = BVM_PopInt()
 				iparam3% = BVM_PopInt()
@@ -1649,104 +1662,104 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_UPDATEQUEST(iparam0%, sparam1$, sparam2$, iparam3%, iparam4%, iparam5%)
-			Case 564
+			Case 565
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_UPDATEXPBAR(iparam0%, iparam1%)
-			Case 565
+			Case 566
 				sparam0$ = BVM_PopString()
 				BVM_PushString(Upper(sparam0$))
-			Case 566
+			Case 567
 				iparam3% = BVM_PopInt()
 				sparam2$ = BVM_PopString()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_WARP(iparam0%, sparam1$, sparam2$, iparam3%)
-			Case 567
+			Case 568
 				sparam0$ = BVM_PopString()
 				Write(sparam0$)
-			Case 568
+			Case 569
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				WriteByte(iparam0%, iparam1%)
-			Case 569
+			Case 570
 				iparam3% = BVM_PopInt()
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(WriteBytes(iparam0%, iparam1%, iparam2%, iparam3%))
-			Case 570
+			Case 571
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_WRITEFILE(sparam0$))
-			Case 571
+			Case 572
 				fparam1# = BVM_PopFloat()
 				iparam0% = BVM_PopInt()
 				WriteFloat(iparam0%, fparam1#)
-			Case 572
+			Case 573
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				WriteInt(iparam0%, iparam1%)
-			Case 573
+			Case 574
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				WriteLine(iparam0%, sparam1$)
-			Case 574
+			Case 575
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				WriteShort(iparam0%, iparam1%)
-			Case 575
+			Case 576
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				WriteString(iparam0%, sparam1$)
-			Case 576
-				BVM_PushInt(BVM_YEAR())
 			Case 577
+				BVM_PushInt(BVM_YEAR())
+			Case 578
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_ZONEINSTANCEEXISTS(sparam0$, iparam1%))
-			Case 578
+			Case 579
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_ZONEOUTDOORS(sparam0$))
-			Case 579
+			Case 580
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ZZACTORINVMASS(iparam0%))
-			Case 580
+			Case 581
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_ZZADDSKILLXP(iparam0%, sparam1$, iparam2%)
-			Case 581
+			Case 582
 				iparam2% = BVM_PopInt()
 				iparam1% = BVM_PopInt()
 				iparam0% = BVM_PopInt()
 				BVM_ZZDROPITEM(iparam0%, iparam1%, iparam2%)
-			Case 582
-				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_ZZITEMARMORCLASS(iparam0%))
 			Case 583
 				iparam0% = BVM_PopInt()
-				BVM_PushInt(BVM_ZZITEMRARITY(iparam0%))
+				BVM_PushInt(BVM_ZZITEMARMORCLASS(iparam0%))
 			Case 584
 				iparam0% = BVM_PopInt()
+				BVM_PushInt(BVM_ZZITEMRARITY(iparam0%))
+			Case 585
+				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ZZITEMWEAPONCLASS(iparam0%))
-			case 585
+			Case 586
 				iparam1% = BVM_PopInt()
 				sparam0$ = BVM_PopString()
 				BVM_PushInt(BVM_ZZLASTSPAWNEDITEM(sparam0$, iparam1%))
-			Case 586
+			Case 587
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_ZZRUNABILITYCOOLDOWN(iparam0%, sparam1$)
-			Case 587
+			Case 588
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ZZSETITEMATTRIBUTE(iparam0%, sparam1$, iparam2%))
-			Case 588
+			Case 589
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()
 				BVM_PushInt(BVM_ZZSETITEMDAMAGETYPE(iparam0%, sparam1$))
-			Case 589
+			Case 590
 				iparam2% = BVM_PopInt()
 				sparam1$ = BVM_PopString()
 				iparam0% = BVM_PopInt()

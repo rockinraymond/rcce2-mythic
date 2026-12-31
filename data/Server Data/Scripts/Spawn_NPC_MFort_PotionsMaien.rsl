@@ -24,4 +24,18 @@ Function Main()
     GiveItem(NPC, "Potion of Resist Fire", 1)
     GiveItem(NPC, "Potion of Resist Cold", 1)
 
+    ; Stock ingredients for basic recipes: healing, arcana, divinity, strength, and speed.
+    GiveItem(NPC, "Wild Berry", 5)
+    GiveItem(NPC, "Mooncap Mushroom", 5)
+    GiveItem(NPC, "Clear Quartz", 5)
+    GiveItem(NPC, "Sunsilver Dust", 5)
+    GiveItem(NPC, "Ancient Bones", 5)
+    GiveItem(NPC, "Black Orchid Bloom", 5)
+    GiveItem(NPC, "Wild Honeycomb", 5)
+    GiveItem(NPC, "Wolf Fang", 5)
+    GiveItem(NPC, "Iron Dust", 5)
+    GiveItem(NPC, "Skyfeather", 5)
+    GiveItem(NPC, "Barbed Cactus Needles", 5)
+    GiveItem(NPC, "Sunfruit", 5)
+
 End Function

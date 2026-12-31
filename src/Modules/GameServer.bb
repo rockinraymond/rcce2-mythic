@@ -149,7 +149,20 @@ Function KillActor(A.ActorInstance, Killer.ActorInstance)
 		For i = 0 To 9
 			Params$ = Params$ + "," + A\ScriptGlobals$[i]
 		Next
-		If A\DeathScript$ <> "" Then ThreadScript(A\DeathScript$, "Main", Handle(Killer), 0, Params$)
+		If A\DeathScript$ <> ""
+			ThreadScript(A\DeathScript$, "Main", Handle(Killer), 0, Params$)
+		Else
+			Params$ = Params$ + "," + A\Area$
+			RewardKiller.ActorInstance = Killer
+			If RewardKiller <> Null And RewardKiller\RNID <= 0
+				If RewardKiller\Leader <> Null And RewardKiller\Leader\RNID > 0
+					RewardKiller = RewardKiller\Leader
+				Else
+					RewardKiller = Null
+				EndIf
+			EndIf
+			ThreadScript("Death_Generic", "Main", Handle(RewardKiller), 0, Params$)
+		EndIf
 		; Remove from zone linked list
 		AInstance.AreaInstance = Object.AreaInstance(A\ServerArea)
 		If AInstance <> Null

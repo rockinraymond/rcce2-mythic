@@ -1,0 +1,126 @@
+Using "RC_Core.rcm"
+
+; Main opens Alchemy for testing. A station script can call a different entry
+; point with ThreadExecute("Crafting Skills Sample", "OpenEnchantingCrafting", Actor(), ContextActor()).
+; Add third/fourth ingredients by reading Parameter(3)/(4) and validating their item handles.
+Function Main()
+	OpenAlchemyCrafting()
+End Function
+
+Function OpenAlchemyCrafting()
+	OpenCrafting(Actor(), "Crafting Skills Sample", "CraftAlchemy", 0, "Alchemy", "Brew Potion", "Select ingredients.")
+End Function
+
+Function OpenEnchantingCrafting()
+	OpenCrafting(Actor(), "Crafting Skills Sample", "CraftEnchanting", 0, "Enchanting", "Enchant", "Select gems.")
+End Function
+
+Function OpenArmorerCrafting()
+	OpenCrafting(Actor(), "Crafting Skills Sample", "CraftArmorer", 0, "Armorer", "Craft Item", "Select materials.")
+End Function
+
+; Water + Murky Water -> Holy Water.
+Function CraftAlchemy()
+	Player = Actor()
+	If Parameter(1) = "" Or Parameter(2) = "" Or Parameter(3) <> ""
+		Output(Player, "Select exactly two ingredients.", 255, 180, 100)
+		Return
+	EndIf
+
+	Slot1% = Int(Parameter(1))
+	Slot2% = Int(Parameter(2))
+	Item1% = ActorBackpack(Player, Slot1)
+	Item2% = ActorBackpack(Player, Slot2)
+	If Item1 = 0 Or Item2 = 0
+		Output(Player, "One of the selected ingredients is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+
+	Name1$ = ItemName(Item1)
+	Name2$ = ItemName(Item2)
+	If Not ((Name1$ = "Water" And Name2$ = "Murky Water") Or (Name1$ = "Murky Water" And Name2$ = "Water"))
+		Output(Player, "This recipe needs Water and Murky Water.", 255, 180, 100)
+		Return
+	EndIf
+	If Attribute(Player, "Alchemy") < 20
+		Output(Player, "You need Alchemy skill level 20.", 255, 100, 100)
+		Return
+	EndIf
+
+	GiveItem(Player, "Water", -1)
+	GiveItem(Player, "Murky Water", -1)
+	GiveItem(Player, "Holy Water", 1)
+	ZZADDSKILLXP(Player, "Alchemy", 25)
+	Output(Player, "You crafted Holy Water.", 100, 255, 150)
+End Function
+
+; Leather Armor + Potion of Resist Fire -> Leather Armor with +5 Fire resistance.
+; ItemAttribute's third argument selects resistance rather than an item attribute.
+Function CraftEnchanting()
+	Player = Actor()
+	If Parameter(1) = "" Or Parameter(2) = "" Or Parameter(3) <> ""
+		Output(Player, "Select one item and one enchantment catalyst.", 255, 180, 100)
+		Return
+	EndIf
+
+	TargetSlot% = Int(Parameter(1))
+	CatalystSlot% = Int(Parameter(2))
+	TargetItem% = ActorBackpack(Player, TargetSlot)
+	Catalyst% = ActorBackpack(Player, CatalystSlot)
+	If TargetItem = 0 Or Catalyst = 0
+		Output(Player, "One of the selected items is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If ItemName(TargetItem) <> "Leather Armor" Or ItemName(Catalyst) <> "Potion of Resist Fire"
+		Output(Player, "This example needs Leather Armor and Potion of Resist Fire.", 255, 180, 100)
+		Return
+	EndIf
+	If Attribute(Player, "Enchanting") < 1
+		Output(Player, "You need Enchanting skill level 1.", 255, 100, 100)
+		Return
+	EndIf
+
+	FireResistance = ItemAttribute(TargetItem, "Fire", 1)
+	ZZSETITEMRESISTANCE(TargetItem, "Fire", FireResistance + 5)
+	GiveItem(Player, "Potion of Resist Fire", -1)
+	ZZADDSKILLXP(Player, "Enchanting", 25)
+	Output(Player, "You enchanted the armor with Fire resistance.", 100, 255, 150)
+End Function
+
+; Leather Armor + Repair Hammer -> repaired Leather Armor.
+Function CraftArmorer()
+	Player = Actor()
+	If Parameter(1) = "" Or Parameter(2) = "" Or Parameter(3) <> ""
+		Output(Player, "Select one armor item and one repair tool.", 255, 180, 100)
+		Return
+	EndIf
+
+	TargetSlot% = Int(Parameter(1))
+	ToolSlot% = Int(Parameter(2))
+	TargetItem% = ActorBackpack(Player, TargetSlot)
+	Tool% = ActorBackpack(Player, ToolSlot)
+	If TargetItem = 0 Or Tool = 0
+		Output(Player, "One of the selected items is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If ItemName(TargetItem) <> "Leather Armor" Or ItemName(Tool) <> "Repair Hammer"
+		Output(Player, "This example needs damaged Leather Armor and a Repair Hammer.", 255, 180, 100)
+		Return
+	EndIf
+	If Attribute(Player, "Armorer") < 1
+		Output(Player, "You need Armorer skill level 1.", 255, 100, 100)
+		Return
+	EndIf
+
+	CurrentHealth = ItemHealth(TargetItem)
+	If CurrentHealth >= 100
+		Output(Player, "That armor does not need repairs.", 255, 180, 100)
+		Return
+	EndIf
+
+	RepairAmount = 10 + Attribute(Player, "Armorer")
+	If RepairAmount > 100 - CurrentHealth Then RepairAmount = 100 - CurrentHealth
+	SetItemHealth(TargetItem, CurrentHealth + RepairAmount)
+	ZZADDSKILLXP(Player, "Armorer", RepairAmount * 2)
+	Output(Player, "You repaired the Leather Armor.", 100, 255, 150)
+End Function

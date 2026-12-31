@@ -1,6 +1,18 @@
 ; Realm Crafter BVM Scripting command module by William "Mr.Bill" Steelhammer
 ; Most commands ported from Rob William' Scrpting Mosule
 
+Type CraftingSession
+	Field SessionHandle
+	Field Actor.ActorInstance
+	Field ScriptName$
+	Field FunctionName$
+	Field ContextItemHandle
+	Field WindowTitle$
+	Field CombineButtonText$
+	Field SelectionHint$
+End Type
+Global CraftingSessionCounter = 0
+
 Function BVM_ACTOR%()
 	SI.ScriptInstance = Object.ScriptInstance(hSI%)
 	If SI <> Null
@@ -50,6 +62,87 @@ End Function
 
 Function BVM_THREADEXECUTE(Name$, Func$, AI%=0, AIContext%=0, Param$ = "")
 	ThreadScript(Name$, Func$, AI, AIContext, Param$)
+End Function
+
+Function NextCraftingSessionHandle()
+	For Attempt = 0 To 65533
+		CraftingSessionCounter = CraftingSessionCounter + 1
+		If CraftingSessionCounter > 65534 Then CraftingSessionCounter = 1
+		InUse = False
+		For CS.CraftingSession = Each CraftingSession
+			If CS\SessionHandle = CraftingSessionCounter
+				InUse = True
+				Exit
+			EndIf
+		Next
+		If InUse = False Then Return CraftingSessionCounter
+	Next
+	Return 0
+End Function
+
+Function BVM_OPENCRAFTING(Param1%, ScriptName$, FunctionName$ = "Main", ContextItemHandle% = 0, WindowTitle$ = "Crafting", CombineButtonText$ = "Combine", SelectionHint$ = "Click backpack items to add.")
+	AI.ActorInstance = Object.ActorInstance(Param1%)
+	If AI = Null
+		WriteLog(MainLog, "OpenCrafting failed: invalid actor.")
+		Return
+	EndIf
+	If AI\RNID <= 0
+		WriteLog(MainLog, "OpenCrafting failed: actor is not a connected player.")
+		Return
+	EndIf
+	If ScriptName$ = "" Or FunctionName$ = ""
+		WriteLog(MainLog, "OpenCrafting failed: script and function names are required.")
+		Return
+	EndIf
+	If Len(WindowTitle$) > 120 Or Len(CombineButtonText$) > 120 Or Len(SelectionHint$) > 120
+		WriteLog(MainLog, "OpenCrafting failed: window, button, and selection labels must be 120 characters or fewer.")
+		Return
+	EndIf
+	If WindowTitle$ = "" Then WindowTitle$ = "Crafting"
+	If CombineButtonText$ = "" Then CombineButtonText$ = "Combine"
+	If SelectionHint$ = "" Then SelectionHint$ = "Click backpack items to add."
+	If ContextItemHandle% <> 0
+		ContextItem.ItemInstance = Object.ItemInstance(ContextItemHandle%)
+		If ContextItem = Null
+			WriteLog(MainLog, "OpenCrafting failed: invalid context item.")
+			Return
+		EndIf
+		FoundContextItem = False
+		For i = 0 To Slots_Inventory
+			If AI\Inventory\Items[i] = ContextItem
+				FoundContextItem = True
+				Exit
+			EndIf
+		Next
+		If FoundContextItem = False
+			WriteLog(MainLog, "OpenCrafting failed: context item is not in the actor's inventory.")
+			Return
+		EndIf
+	EndIf
+
+	For CS.CraftingSession = Each CraftingSession
+		If CS\Actor = AI Then Delete CS
+	Next
+
+	CS.CraftingSession = New CraftingSession
+	CS\SessionHandle = NextCraftingSessionHandle()
+	If CS\SessionHandle = 0
+		Delete CS
+		WriteLog(MainLog, "OpenCrafting failed: no crafting session handles are available.")
+		Return
+	EndIf
+	CS\Actor = AI
+	CS\ScriptName$ = ScriptName$
+	CS\FunctionName$ = FunctionName$
+	CS\ContextItemHandle = ContextItemHandle%
+	CS\WindowTitle$ = WindowTitle$
+	CS\CombineButtonText$ = CombineButtonText$
+	CS\SelectionHint$ = SelectionHint$
+	Pa$ = "O" + RCE_StrFromInt$(CS\SessionHandle, 4)
+	Pa$ = Pa$ + RCE_StrFromInt$(Len(CS\WindowTitle$), 1) + CS\WindowTitle$
+	Pa$ = Pa$ + RCE_StrFromInt$(Len(CS\CombineButtonText$), 1) + CS\CombineButtonText$
+	Pa$ = Pa$ + RCE_StrFromInt$(Len(CS\SelectionHint$), 1) + CS\SelectionHint$
+	RCE_Send(Host, AI\RNID, P_Crafting, Pa$, True)
 End Function
 
 Function BVM_SAVESTATE()
@@ -735,9 +828,15 @@ Function BVM_ITEMDAMAGE%(Param1%)
 Return Result%
 End Function
 
-Function BVM_ITEMDAMAGETYPE$(Param1%)
+Function BVM_ITEMDAMAGETYPE$(Param1%, UseTemplateValue% = 0)
 	Item.ItemInstance = Object.ItemInstance(Param1%)
-	If Item <> Null Then Result$ = DamageTypes$(Item\WeaponDamageType)
+	If Item <> Null
+		If UseTemplateValue% = 0
+			Result$ = DamageTypes$(Item\WeaponDamageType)
+		Else
+			Result$ = DamageTypes$(Item\Item\WeaponDamageType)
+		EndIf
+	EndIf
 Return Result$
 End Function
 
@@ -805,15 +904,27 @@ Function BVM_SETITEMHEALTH(Param1%, Param2%)
 	EndIf
 End Function
 
-Function BVM_ITEMATTRIBUTE%(Param1%, Param2$, Param3% = 0)
+Function BVM_ITEMATTRIBUTE%(Param1%, Param2$, Param3% = 0, UseTemplateValue% = 0)
 	Item.ItemInstance = Object.ItemInstance(Param1%)
 	If Item <> Null
 		If Param3% = 0
 			Attribute = FindAttribute(Param2$)
-			If Attribute > -1 Then Result% = Item\Attributes\Value[Attribute]
+			If Attribute > -1
+				If UseTemplateValue% = 0
+					Result% = Item\Attributes\Value[Attribute]
+				Else
+					Result% = Item\Item\Attributes\Value[Attribute]
+				EndIf
+			EndIf
 		Else
 			Resistance = FindDamageType(Param2$)
-			If Resistance > -1 Then Result% = Item\Resistances[Resistance]
+			If Resistance > -1
+				If UseTemplateValue% = 0
+					Result% = Item\Resistances[Resistance]
+				Else
+					Result% = Item\Item\Resistances[Resistance]
+				EndIf
+			EndIf
 		EndIf
 	EndIf
 Return Result%
@@ -1356,10 +1467,10 @@ Function BVM_ADDACTOREFFECT(Param1%, Param2$, Param3$, Param4%, Param5%, Param6%
 			EndIf
 		Else
 			Res = FindDamageType(Param3$)
-			If Att > -1
+			If Res > -1
 				Old = FoundAE\Resistances[Res]
 				FoundAE\Resistances[Res] = Param4%
-				FoundAE\Owner\Resistances[Res] = FoundAE\Owner\Resistances[Att] + (FoundAE\Resistances[Res] - Old)
+				FoundAE\Owner\Resistances[Res] = FoundAE\Owner\Resistances[Res] + (FoundAE\Resistances[Res] - Old)
 				If FoundAE\Owner\RNID > 0
 					Pa$ = RCE_StrFromInt$(Res, 1) + RCE_StrFromInt$(FoundAE\Resistances[Res] - Old, 4)
 					RCE_Send(Host, FoundAE\Owner\RNID, P_ActorEffect, "S" + Pa$, True)
@@ -2533,11 +2644,34 @@ Function BVM_ACTORGLOBAL$(Param1%, Param2%)
 Return Result$
 End Function
 
-Function BVM_GIVEITEM(Param1%, Param2$, Param3%=1)
+Function BVM_GIVEITEM(Param1%, Param2$, Param3%=1, ExactItemHandle%=0)
 	Actor.ActorInstance = Object.ActorInstance(Param1%)
 	If Actor <> Null
 		ItemName$ = Upper$(Param2$)
 		Amount = Param3%
+		ExactItem.ItemInstance = Null
+		If ExactItemHandle% <> 0
+			If Amount >= 0
+				WriteLog(MainLog, "GiveItem failed: exact item handles are only valid when removing items.")
+				Return
+			EndIf
+			ExactItem = Object.ItemInstance(ExactItemHandle%)
+			If ExactItem = Null Or ExactItem\Item = Null Or Upper$(ExactItem\Item\Name$) <> ItemName$
+				WriteLog(MainLog, "GiveItem failed: exact item handle does not match the requested item.")
+				Return
+			EndIf
+			FoundExactItem = False
+			For i = 0 To Slots_Inventory
+				If Actor\Inventory\Items[i] = ExactItem
+					FoundExactItem = True
+					Exit
+				EndIf
+			Next
+			If FoundExactItem = False
+				WriteLog(MainLog, "GiveItem failed: exact item is not in the actor's inventory.")
+				Return
+			EndIf
+		EndIf
 		; Find the requested item
 		For It.Item = Each Item
 			If Upper$(It\Name$) = ItemName$
@@ -2594,7 +2728,7 @@ Function BVM_GIVEITEM(Param1%, Param2$, Param3%=1)
 					Amount = Abs(Amount)
 					For i = 0 To Slots_Inventory
 						If Actor\Inventory\Items[i] <> Null
-							If Actor\Inventory\Items[i]\Item = It
+							If Actor\Inventory\Items[i]\Item = It And (ExactItemHandle% = 0 Or Actor\Inventory\Items[i] = ExactItem)
 								AmountTaken = 0
 
 								; Delete item
@@ -2616,7 +2750,7 @@ Function BVM_GIVEITEM(Param1%, Param2$, Param3%=1)
 								EndIf
 
 								; Update equipment if required
-								If i = SlotI_Weapon Or i = SlotI_Shield Or i = SlotI_Hat
+								If i < SlotI_Backpack
 									SendEquippedUpdate(Actor)
 								EndIf
 

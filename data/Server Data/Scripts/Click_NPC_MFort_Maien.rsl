@@ -12,13 +12,23 @@ Function Main()
 	
 	;Gives player Options
 	Repeat
-		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Nothing, goodbye", "|")
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|How do I brew potions?|What basic potions can I brew?|I'd like to Trade|Nothing, goodbye", "|")
 
 		If (Result = 1) 
 			DialogOutput(Player, D, "My name is Maien Brai, very nice to meet you.", 255, 255, 255)
 		ElseIf (Result = 2)
 			DialogOutPut(Player, D, "I am a herbalist, spending most of my time studying different plants and ingredients to see what effects they have on our bodies. I also keep a small stock of my brews for sale for those who are interested.", 255, 255, 255)
-		ElseIF (Result = 3)
+		ElseIf (Result = 3)
+			DialogOutput(Player, D, "Choose a known recipe and place its ingredients into the Alchemy crafting window, then press Brew Potion. The ingredients and quantity must match the recipe.", 255, 255, 255)
+			DialogOutput(Player, D, "Your Alchemy skill affects your chance of success. A failed brew may consume one ingredient; a successful brew uses all of them.", 255, 255, 255)
+		ElseIf (Result = 4)
+			DialogOutput(Player, D, "Here are a few simple recipes:", 255, 255, 255)
+			DialogOutput(Player, D, "Potion of Healing (Basic): Wild Berry + Mooncap Mushroom.", 255, 255, 255)
+			DialogOutput(Player, D, "Potion of Arcana (Basic): Clear Quartz + Sunsilver Dust.", 255, 255, 255)
+			DialogOutput(Player, D, "Potion of Divinity (Novice): Ancient Bones + Black Orchid Bloom + Wild Honeycomb.", 255, 255, 255)
+			DialogOutput(Player, D, "Potion of Strength (Adept): Wolf Fang + Wild Berry + Iron Dust.", 255, 255, 255)
+			DialogOutput(Player, D, "Potion of Speed (Adpet): Skyfeather + Barbed Cactus Needles + Sunfruit.", 255, 255, 255)
+		ElseIf (Result = 5)
 			open = 0
 			opentrading(player,trader)
 		Else

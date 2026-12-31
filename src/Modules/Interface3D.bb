@@ -114,6 +114,174 @@ Function FreeDialog(Han)
 
 End Function
 
+Function CreateCraftingWindow(SessionHandle, WindowTitle$ = "Crafting", CombineButtonText$ = "Combine", SelectionHint$ = "Click backpack items to add.")
+
+	If CraftingUI <> Null Then CloseCraftingWindow(True)
+	If WindowTitle$ = "" Then WindowTitle$ = "Crafting"
+	If CombineButtonText$ = "" Then CombineButtonText$ = "Combine"
+	If SelectionHint$ = "" Then SelectionHint$ = "Click backpack items to add."
+
+	CW.CraftingUI = New CraftingUI
+	CW\SessionHandle = SessionHandle
+	For i = 0 To 3
+		CW\SelectedSlots[i] = -1
+	Next
+
+	X# = 0.53
+	Y# = 0.15
+	If InventoryWindow <> Null
+		If InventoryWindow\X# + InventoryWindow\Width# + 0.02 + 0.42 <= 1.0
+			X# = InventoryWindow\X# + InventoryWindow\Width# + 0.02
+			Y# = InventoryWindow\Y#
+		ElseIf InventoryWindow\X# - 0.44 >= 0.0
+			X# = InventoryWindow\X# - 0.44
+			Y# = InventoryWindow\Y#
+		ElseIf InventoryWindow\Y# + InventoryWindow\Height# + 0.02 + 0.5 <= 1.0
+			X# = InventoryWindow\X#
+			Y# = InventoryWindow\Y# + InventoryWindow\Height# + 0.02
+		EndIf
+	EndIf
+	If X# + 0.42 > 1.0 Then X# = 0.53
+	If Y# + 0.5 > 1.0 Then Y# = 0.15
+
+	CW\Win = GY_CreateWindow(WindowTitle$, X#, Y#, 0.42, 0.5, True, True, False)
+	GY_CreateLabel(CW\Win, 0.04, 0.08, SelectionHint$)
+	GY_CreateLabel(CW\Win, 0.04, 0.12, "Click an input slot to clear it.")
+
+	SlotTex = LoadTexture("Data\Textures\GUI\Backpack.bmp", 4)
+	For i = 0 To 3
+		RowY# = 0.17 + (i * 0.14)
+		CW\InputButtons[i] = GY_CreateButton(CW\Win, 0.04, RowY#, 0.13, 0.1, "", False, 255, 255, 255, SlotTex)
+		CW\InputLabels[i] = GY_CreateLabel(CW\Win, 0.21, RowY# + 0.035, "Empty slot " + (i + 1))
+	Next
+
+	CW\CombineButton = GY_CreateButton(CW\Win, 0.12, 0.84, 0.34, 0.11, CombineButtonText$)
+	CW\CancelButton = GY_CreateButton(CW\Win, 0.54, 0.84, 0.34, 0.11, "Cancel")
+	GY_GadgetAlpha(CW\Win, 1.0)
+	GY_ActivateWindow(CW\Win)
+	CraftingUI = CW
+	InDialog = True
+
+	If InventoryVisible = False Then GY_SetButtonState(BInventory, True)
+
+End Function
+
+Function RefreshCraftingInput(Slot)
+
+	If CraftingUI = Null Then Return
+	If Slot < 0 Or Slot > 3 Then Return
+
+	CW.CraftingUI = CraftingUI
+	Gad.GY_Gadget = Object.GY_Gadget(CW\InputButtons[Slot])
+	If Gad = Null Then Return
+	Button.GY_Button = Object.GY_Button(Gad\TypeHandle)
+
+	InventorySlot = CW\SelectedSlots[Slot]
+	If InventorySlot >= SlotI_Backpack And InventorySlot <= Slots_Inventory
+		If Me\Inventory\Items[InventorySlot] <> Null
+			EntityTexture(Gad\EN, GetTexture(Me\Inventory\Items[InventorySlot]\Item\ThumbnailTexID))
+			GY_UpdateLabel(CW\InputLabels[Slot], Me\Inventory\Items[InventorySlot]\Item\Name$)
+			Return
+		EndIf
+	EndIf
+
+	EntityTexture(Gad\EN, Button\UserTexture)
+	GY_UpdateLabel(CW\InputLabels[Slot], "Empty slot " + (Slot + 1))
+
+End Function
+
+Function AddCraftingInput(InventorySlot)
+
+	If CraftingUI = Null Then Return
+	If InventorySlot < SlotI_Backpack Or InventorySlot > Slots_Inventory Then Return
+	If Me\Inventory\Items[InventorySlot] = Null Then Return
+
+	CW.CraftingUI = CraftingUI
+	SelectedCount = 0
+	For i = 0 To 3
+		If CW\SelectedSlots[i] = InventorySlot Then SelectedCount = SelectedCount + 1
+	Next
+	If Me\Inventory\Amounts[InventorySlot] <= SelectedCount
+		Output("You do not have another copy of that item to add.", 255, 100, 100)
+		Return
+	EndIf
+
+	For i = 0 To 3
+		If CW\SelectedSlots[i] = -1
+			CW\SelectedSlots[i] = InventorySlot
+			RefreshCraftingInput(i)
+			Return
+		EndIf
+	Next
+
+	Output("All four crafting slots are full.", 255, 225, 100)
+
+End Function
+
+Function CloseCraftingWindow(SendCancel = True)
+
+	If CraftingUI = Null Then Return
+	CW.CraftingUI = CraftingUI
+	If SendCancel
+		RCE_Send(Connection, PeerToHost, P_Crafting, "X" + RCE_StrFromInt$(CW\SessionHandle, 4), True)
+	EndIf
+	GY_FreeGadget(CW\Win)
+	Delete CW
+	CraftingUI = Null
+
+End Function
+
+Function UpdateCraftingInterface()
+
+	If CraftingUI = Null Then Return
+	CW.CraftingUI = CraftingUI
+
+	If GY_WindowClosed(CW\Win)
+		CloseCraftingWindow(True)
+		Return
+	EndIf
+
+	For i = 0 To 3
+		If GY_ButtonHit(CW\InputButtons[i])
+			CW\SelectedSlots[i] = -1
+			RefreshCraftingInput(i)
+		EndIf
+	Next
+
+	If GY_ButtonHit(CW\CancelButton)
+		CloseCraftingWindow(True)
+		Return
+	EndIf
+
+	If GY_ButtonHit(CW\CombineButton)
+		SelectedCount = 0
+		Pa$ = "C" + RCE_StrFromInt$(CW\SessionHandle, 4)
+		For i = 0 To 3
+			InventorySlot = CW\SelectedSlots[i]
+			If InventorySlot >= SlotI_Backpack And InventorySlot <= Slots_Inventory
+				Pa$ = Pa$ + RCE_StrFromInt$(InventorySlot, 2)
+				SelectedCount = SelectedCount + 1
+			Else
+				Pa$ = Pa$ + RCE_StrFromInt$(99, 2)
+			EndIf
+		Next
+		If SelectedCount = 0
+			Output("Add at least one item before combining.", 255, 225, 100)
+		Else
+			RCE_Send(Connection, PeerToHost, P_Crafting, Pa$, True)
+			CloseCraftingWindow(False)
+			Return
+		EndIf
+	EndIf
+
+	If InventoryVisible
+		For i = SlotI_Backpack To Slots_Inventory
+			If GY_ButtonHit(BSlots(i)) Then AddCraftingInput(i)
+		Next
+	EndIf
+
+End Function
+
 ; Adds an option to a dialog
 Function AddDialogOption(Han, Opt$)
 
@@ -468,6 +636,7 @@ Function UpdateInterface()
 
 	; Gooey system
 	GY_Update()
+	UpdateCraftingInterface()
 
 	; Screenshot
 	If KeyHit(74)
@@ -1654,7 +1823,7 @@ Function UpdateInterface()
 			FreeTextInput(Handle(TI))
 		EndIf
 	Next
-	If First Dialog = Null And First TextInput = Null And MouseDown(2) = False Then InDialog = False : FlushMouse()
+	If First Dialog = Null And First TextInput = Null And CraftingUI = Null And MouseDown(2) = False Then InDialog = False : FlushMouse()
 
 	;- Update chat bubbles
 	For Bubble.Bubble = Each Bubble
@@ -3265,7 +3434,12 @@ EndIf
 			NumOfContextButtons = 2
 
 			If ContextItem\Item\TakesDamage > 0 Then NumOfContextButtons = NumOfContextButtons + 1
-			If ContextItem\Item\ItemType < 4 Then NumOfContextButtons = NumOfContextButtons + 1
+			HasEnchantments = False
+			If ContextItem\Item\ItemType >= I_Weapon And ContextItem\Item\ItemType <= I_Ring
+				NumOfContextButtons = NumOfContextButtons + 1
+				HasEnchantments = InventoryItemHasEnchantments(ContextItem)
+				If HasEnchantments Then NumOfContextButtons = NumOfContextButtons + 1
+			EndIf
 			If Me\Inventory\Amounts[i] > 1 Then NumOfContextButtons = NumOfContextButtons + 1
 
 			If WItemContext <> 0 
@@ -3276,6 +3450,8 @@ EndIf
 			WItemContext = GY_CreateWindow("", GY_MouseX#, GY_MouseY#, 0.08, NumOfContextButtons * 0.03, false, false, False, CreateTexture(2, 2))
 			WTooltipReturn = WInventory
 			Y# = 0.0
+			BInventoryEnchant = 0
+			BInventoryDismantle = 0
 			; Use button
 			BInventoryEat = GY_CreateButton(WItemContext, Y#, 0.0, 1.0, 1.0 / NumOfContextButtons, "Use", False, 255, 255, 255)
 			Y# = Y# + (1.0 / NumOfContextButtons)
@@ -3284,14 +3460,14 @@ EndIf
 				BInventoryRepair = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Repair", False, 255, 255, 255)
 				Y# = Y# + (1.0 / NumOfContextButtons)
 			EndIf
-			; Enchant/DIsEnchant button
-			If Me\Inventory\Items[i]\Item\ItemType < 4
-				If Me\Inventory\Items[i]\Item\Rarity > 1
-					BInventoryDismantle = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Disenchant", False, 255, 255, 255)
-				Else
-					BInventoryEnchant = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Enchant", False, 255, 255, 255)
-				EndIf
+			; Enchanted equipment can be further enchanted or disenchanted.
+			If ContextItem\Item\ItemType >= I_Weapon And ContextItem\Item\ItemType <= I_Ring
+				BInventoryEnchant = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Enchant", False, 255, 255, 255)
 				Y# = Y# + (1.0 / NumOfContextButtons)
+				If HasEnchantments
+					BInventoryDismantle = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Disenchant", False, 255, 255, 255)
+					Y# = Y# + (1.0 / NumOfContextButtons)
+				EndIf
 			EndIf
 			; Drop button
 			BInventoryDrop = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Drop", False, 255, 255, 255)
@@ -5232,6 +5408,18 @@ Function DismantleItem(SlotIndex, Amount)
 				RCE_Send(Connection, PeerToHost, P_DismantleScript, Pa$, True)
 			EndIf
 		EndIf
+End Function
+
+Function InventoryItemHasEnchantments(Item.ItemInstance)
+	If Item = Null Or Item\Item = Null Or Item\Attributes = Null Then Return False
+	For i = 0 To 49
+		If Item\Attributes\Value[i] <> Item\Item\Attributes\Value[i] Then Return True
+	Next
+	For i = 0 To 19
+		If Item\Resistances[i] <> Item\Item\Resistances[i] Then Return True
+	Next
+	If Item\WeaponDamageType <> Item\Item\WeaponDamageType Then Return True
+	Return False
 End Function
 
 Function FreeInterface()

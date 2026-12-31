@@ -11,13 +11,23 @@ Function Main()
 	
 	;Gives player Options
 	Repeat
-		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to Trade|Nothing, goodbye", "|")
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|How does enchanting work?|What do some gems do?|I'd like to Trade|Nothing, goodbye", "|")
 
 		If (Result = 1) 
 			DialogOutput(Player, D, "Why I am Thelan Taramedes, Magic User and retired adventurer. Yes I sure have seen my share of danger, but these days I spend most of my time in the books.", 255, 255, 255)
 		ElseIf (Result = 2)
 			DialogOutPut(Player, D, "Hmmm a very direct question I'd say. I have amassed quite a collection of arcane works through my years adventuring, only recently after retiring have I had a chance to study most of them. I may be interested in parting with some of my collection as well if there is interest, for the right price of course.", 255, 255, 255)
-		ElseIF (Result = 3)
+		ElseIf (Result = 3)
+			DialogOutput(Player, D, "Enchanting uses gems as catalysts. Right-click a weapon, armor, ring, or amulet and choose Enchant.", 255, 255, 255)
+			DialogOutput(Player, D, "Choose one to four gems; their combination determines the bonus. Higher gem counts are intended for those of higher Enchanting skill.", 255, 255, 255)
+			DialogOutput(Player, D, "Success consumes the gems. A failed attempt can destroy one, so begin with a modest combination.", 255, 255, 255)
+		ElseIf (Result = 4)
+			DialogOutput(Player, D, "Here are a few examples. Gem order does not matter:", 255, 255, 255)
+			DialogOutput(Player, D, "Ruby (Novice): +1 Strength.", 255, 255, 255)
+			DialogOutput(Player, D, "Sapphire (Novice): +1 Dexterity.", 255, 255, 255)
+			DialogOutput(Player, D, "Ruby + Sapphire (Adept): +10 Swords skill.", 255, 255, 255)
+			DialogOutput(Player, D, "Amethyst + Emerald (Adept): +10 Alchemy skill.", 255, 255, 255)
+		ElseIf (Result = 5)
 			open = 0
 			opentrading(player,trader)
 		Else

@@ -1,16 +1,408 @@
 Using "RC_Core.rcm"
+
 Function Main()
-
 	Player = Actor()
-    TargetItem = Parameter(1)
+	TargetItem% = Int(Parameter(1))
+	If TargetItem = 0 Or ItemName(TargetItem) = ""
+		Output(Player, "The selected item is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If MaxAttribute(Player, "Enchanting") < 100 Then SetMaxAttribute(Player, "Enchanting", 100)
 
-    NameOfItem$ = ItemName(TargetItem)
+	OpenCrafting(Player, "EnchantItem", "ApplyGems", TargetItem, "Enchant Item", "Enchant", "Select gems.")
+End Function
 
-    Output(Player, "You enchant: " + NameOfItem$, 255, 255, 0)
+Function ApplyGems()
+	Player = Actor()
+	TargetItem% = Int(Parameter(5))
+	If TargetItem = 0 Or ItemName(TargetItem) = ""
+		Output(Player, "The item you began enchanting is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If IsOwnedItem(Player, TargetItem) = False
+		Output(Player, "The item you began enchanting is no longer in your inventory.", 255, 100, 100)
+		Return
+	EndIf
 
-    ;ZZSETITEMDAMAGETYPE(TargetItem, "Fire")
-	
+	Position1$ = Parameter(1)
+	Position2$ = Parameter(2)
+	Position3$ = Parameter(3)
+	Position4$ = Parameter(4)
+	Gem1% = SelectedItem(Player, Position1$)
+	Gem2% = SelectedItem(Player, Position2$)
+	Gem3% = SelectedItem(Player, Position3$)
+	Gem4% = SelectedItem(Player, Position4$)
+	If (Position1$ <> "" And Gem1 = 0) Or (Position2$ <> "" And Gem2 = 0) Or (Position3$ <> "" And Gem3 = 0) Or (Position4$ <> "" And Gem4 = 0)
+		Output(Player, "One of the selected gems is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If Not ValidSelectedCopies(Player, Position1$, Position2$, Position3$, Position4$)
+		Output(Player, "Your gem selection changed. Please try again.", 255, 100, 100)
+		Return
+	EndIf
 
-	Return
+	GemName1$ = ItemName(Gem1)
+	GemName2$ = ItemName(Gem2)
+	GemName3$ = ItemName(Gem3)
+	GemName4$ = ItemName(Gem4)
+	GemCount = 0
+	If Position1$ <> "" Then GemCount = GemCount + 1
+	If Position2$ <> "" Then GemCount = GemCount + 1
+	If Position3$ <> "" Then GemCount = GemCount + 1
+	If Position4$ <> "" Then GemCount = GemCount + 1
+	If IsGem(GemName1$) = False And Position1$ <> "" Then Output(Player, "Only gems can be used as enchantment catalysts.", 255, 180, 100) : Return
+	If IsGem(GemName2$) = False And Position2$ <> "" Then Output(Player, "Only gems can be used as enchantment catalysts.", 255, 180, 100) : Return
+	If IsGem(GemName3$) = False And Position3$ <> "" Then Output(Player, "Only gems can be used as enchantment catalysts.", 255, 180, 100) : Return
+	If IsGem(GemName4$) = False And Position4$ <> "" Then Output(Player, "Only gems can be used as enchantment catalysts.", 255, 180, 100) : Return
 
+	If GemCount = 0 Or GemCount > 4
+		Output(Player, "Select between one and four gems.", 255, 180, 100)
+		Return
+	EndIf
+	TargetIndex = MatchGemRecipe(GemName1$, GemName2$, GemName3$, GemName4$, GemCount)
+	If TargetIndex = 0
+		Output(Player, "That gem combination has no valid recipe.", 255, 180, 100)
+		Return
+	EndIf
+	EffectName$ = EnchantmentTargetName$(TargetIndex)
+	EffectType$ = EnchantmentTargetType$(TargetIndex)
+	If EffectName$ = "" Or EffectType$ = ""
+		Output(Player, "That enchantment recipe is not configured.", 255, 100, 100)
+		Return
+	EndIf
+
+	Select GemCount
+		Case 1 : EffectTier = 1 : RequiredSkill = 20
+		Case 2 : EffectTier = 2 : RequiredSkill = 45
+		Case 3 : EffectTier = 3 : RequiredSkill = 60
+		Case 4 : EffectTier = 4 : RequiredSkill = 85
+	End Select
+	EffectValue = EffectTier * EnchantmentValueScale(TargetIndex, EffectName$, EffectType$)
+
+	EnchantingSkill = Attribute(Player, "Enchanting")
+	If EnchantingSkill > 100 Then EnchantingSkill = 100
+	If EnchantingSkill < 0 Then EnchantingSkill = 0
+	SkillDifference = EnchantingSkill - RequiredSkill
+	SuccessChance = 65 + SkillDifference
+	If SuccessChance < 5 Then SuccessChance = 5
+	If SuccessChance > 95 Then SuccessChance = 95
+	If Rand(1, 100) > SuccessChance
+		LossChance = 75 - Int(SkillDifference / 2)
+		If LossChance < 10 Then LossChance = 10
+		If LossChance > 90 Then LossChance = 90
+		If Rand(1, 100) <= LossChance
+			LoseOneGem(Player, Position1$, Position2$, Position3$, Position4$)
+			Output(Player, "The enchantment failed and one gem was lost.", 255, 100, 100)
+		Else
+			Output(Player, "The enchantment failed, but you saved the gems.", 255, 180, 100)
+		EndIf
+		ZZADDSKILLXP(Player, "Enchanting", 5)
+		Return
+	EndIf
+
+	ApplyGemEffect(TargetItem, EffectType$, EffectName$, EffectValue)
+	If Position1$ <> "" Then GiveItem(Player, GemName1$, -1)
+	If Position2$ <> "" Then GiveItem(Player, GemName2$, -1)
+	If Position3$ <> "" Then GiveItem(Player, GemName3$, -1)
+	If Position4$ <> "" Then GiveItem(Player, GemName4$, -1)
+	ZZADDSKILLXP(Player, "Enchanting", 20 + RequiredSkill)
+	If EffectType$ = "RESIST" And ItemWeaponType(TargetItem) > 0
+		Output(Player, ItemName(TargetItem) + " now deals " + EffectName$ + " damage.", 100, 255, 150)
+	Else
+		Output(Player, ItemName(TargetItem) + " gained +" + EffectValue + " " + EffectName$ + ".", 100, 255, 150)
+	EndIf
+End Function
+
+Function MatchGemRecipe(A$, B$, C$, D$, Count)
+	If Count < 1 Or Count > 4 Then Return 0
+	GemA = GemIndex(A$)
+	GemB = GemIndex(B$)
+	GemC = GemIndex(C$)
+	GemD = GemIndex(D$)
+	If (A$ <> "" And GemA = 0) Or (B$ <> "" And GemB = 0) Or (C$ <> "" And GemC = 0) Or (D$ <> "" And GemD = 0) Then Return 0
+	UniqueCount = 0
+	GemMask = 0
+	PrimaryGem = 0
+	If GemA > 0
+		PrimaryGem = GemA
+		UniqueCount = UniqueCount + 1
+		GemMask = GemMask + GemBitValue(GemA)
+	EndIf
+	If GemB > 0 And GemB <> GemA
+		If PrimaryGem = 0 Then PrimaryGem = GemB
+		UniqueCount = UniqueCount + 1
+		GemMask = GemMask + GemBitValue(GemB)
+	EndIf
+	If GemC > 0 And GemC <> GemA And GemC <> GemB
+		If PrimaryGem = 0 Then PrimaryGem = GemC
+		UniqueCount = UniqueCount + 1
+		GemMask = GemMask + GemBitValue(GemC)
+	EndIf
+	If GemD > 0 And GemD <> GemA And GemD <> GemB And GemD <> GemC
+		If PrimaryGem = 0 Then PrimaryGem = GemD
+		UniqueCount = UniqueCount + 1
+		GemMask = GemMask + GemBitValue(GemD)
+	EndIf
+
+	If UniqueCount = 1 Then Return PrimaryGem
+	If UniqueCount = 2
+		PairRank = 0
+		For FirstGem = 1 To 7
+			For SecondGem = FirstGem + 1 To 8
+				PairRank = PairRank + 1
+				If GemMask = GemBitValue(FirstGem) + GemBitValue(SecondGem)
+					Return PairRank + 8
+				EndIf
+			Next
+		Next
+	EndIf
+	If UniqueCount = 3
+		TripleRank = 0
+		For FirstGem = 1 To 6
+			For SecondGem = FirstGem + 1 To 7
+				For ThirdGem = SecondGem + 1 To 8
+					TripleRank = TripleRank + 1
+					If GemMask = GemBitValue(FirstGem) + GemBitValue(SecondGem) + GemBitValue(ThirdGem)
+						TargetIndex = 36 + TripleRank
+						While TargetIndex > 51
+							TargetIndex = TargetIndex - 15
+						Wend
+						Return TargetIndex
+					EndIf
+				Next
+			Next
+		Next
+	EndIf
+	If UniqueCount = 4
+		QuadRank = 0
+		For FirstGem = 1 To 5
+			For SecondGem = FirstGem + 1 To 6
+				For ThirdGem = SecondGem + 1 To 7
+					For FourthGem = ThirdGem + 1 To 8
+						QuadRank = QuadRank + 1
+						If GemMask = GemBitValue(FirstGem) + GemBitValue(SecondGem) + GemBitValue(ThirdGem) + GemBitValue(FourthGem)
+							If QuadRank <= 51 Then Return QuadRank
+							Return QuadRank - 51
+						EndIf
+					Next
+				Next
+			Next
+		Next
+	EndIf
+	Return 0
+End Function
+
+Function IsGem(Name$)
+	If GemIndex(Name$) > 0 Then Return True
+	Return False
+End Function
+
+Function GemIndex(Name$)
+	Select Name$
+		Case "Ruby" : Return 1
+		Case "Sapphire" : Return 2
+		Case "Topaz" : Return 3
+		Case "Amethyst" : Return 4
+		Case "Diamond" : Return 5
+		Case "Emerald" : Return 6
+		Case "Garnet" : Return 7
+		Case "Malachite" : Return 8
+	End Select
+	Return 0
+End Function
+
+Function GemBitValue(GemIndex)
+	Select GemIndex
+		Case 1 : Return 1
+		Case 2 : Return 2
+		Case 3 : Return 4
+		Case 4 : Return 8
+		Case 5 : Return 16
+		Case 6 : Return 32
+		Case 7 : Return 64
+		Case 8 : Return 128
+	End Select
+	Return 0
+End Function
+
+Function EnchantmentTargetName$(TargetIndex)
+	AttributeTargets$ = "Strength|Dexterity|Agility|Toughness|Constitution|Intelligence|Wisdom|Charisma|Swords|Daggers|Axes|Blunt Weapons|Polearms/Spears|Bows|Staves|Unarmed|Light Armor|Medium Armor|Heavy Armor|Block|Arcane Casting|Divine Casting|Stealth|Trap Disarming|Lockpicking|Pickpocketing|Enchanting|Alchemy|Armorer|Movement|Attack Bonus|Armor Bonus|Damage Bonus|Stealth Mod|ATK Speed Bonus|Carry Weight Mod"
+	ResistanceTargets$ = "Blunt|Edged|Missile|Magical|Frost|Fire|Lightning|Holy|Unholy|Poison|Paralysis|Spells|Wands|Dragon Breath|Death Ray"
+	If TargetIndex >= 1 And TargetIndex <= 36 Then Return Split$(AttributeTargets$, TargetIndex, "|")
+	If TargetIndex >= 37 And TargetIndex <= 51 Then Return Split$(ResistanceTargets$, TargetIndex - 36, "|")
+	Return ""
+End Function
+
+Function EnchantmentTargetType$(TargetIndex)
+	If TargetIndex > 36 Then Return "RESIST"
+	If TargetIndex >= 9 And TargetIndex <= 29 Then Return "SKILL"
+	If TargetIndex >= 1 And TargetIndex <= 36 Then Return "ATTRIBUTE"
+	Return ""
+End Function
+
+Function EnchantmentValueScale(TargetIndex, EffectName$, EffectType$)
+	If EffectType$ = "SKILL" Then Return 5
+	If EffectName$ = "Movement" Or EffectName$ = "ATK Speed Bonus" Then Return 5
+	If EffectName$ = "Carry Weight Mod" Then Return 10
+	Return 1
+End Function
+
+Function ApplyGemEffect(TargetItem, EffectType$, EffectName$, EffectValue)
+	If EffectType$ = "RESIST"
+		If ItemWeaponType(TargetItem) > 0
+			ZZSETITEMDAMAGETYPE(TargetItem, EffectName$)
+		Else
+			CurrentResistance = ItemAttribute(TargetItem, EffectName$, 1)
+			ZZSETITEMRESISTANCE(TargetItem, EffectName$, CurrentResistance + EffectValue)
+		EndIf
+	Else
+		CurrentAttribute = ItemAttribute(TargetItem, EffectName$)
+		ZZSETITEMATTRIBUTE(TargetItem, EffectName$, CurrentAttribute + EffectValue)
+	EndIf
+End Function
+
+Function IsOwnedItem(Player, TargetItem)
+	For Position = 1 To 32
+		If ActorBackpack(Player, Position) = TargetItem Then Return True
+	Next
+	If ActorWeapon(Player) = TargetItem Or ActorShield(Player) = TargetItem Or ActorHat(Player) = TargetItem Or ActorChest(Player) = TargetItem Or ActorHands(Player) = TargetItem Or ActorBelt(Player) = TargetItem Or ActorFeet(Player) = TargetItem Or ActorLegs(Player) = TargetItem Then Return True
+	For Position = 1 To 4
+		If ActorRing(Player, Position) = TargetItem Then Return True
+	Next
+	For Position = 1 To 2
+		If ActorAmulet(Player, Position) = TargetItem Then Return True
+	Next
+	Return False
+End Function
+
+Function SelectedItem(Player, Position$)
+	If Position$ = "" Then Return 0
+	BackpackPosition = Int(Position$)
+	If BackpackPosition < 1 Or BackpackPosition > 32 Then Return 0
+	Return ActorBackpack(Player, BackpackPosition)
+End Function
+
+Function SelectedCopies(Position$, A$, B$, C$, D$)
+	If Position$ = "" Then Return 0
+	PositionNumber = Int(Position$)
+	Result = 0
+	If A$ <> "" And Int(A$) = PositionNumber Then Result = Result + 1
+	If B$ <> "" And Int(B$) = PositionNumber Then Result = Result + 1
+	If C$ <> "" And Int(C$) = PositionNumber Then Result = Result + 1
+	If D$ <> "" And Int(D$) = PositionNumber Then Result = Result + 1
+	Return Result
+End Function
+
+Function ValidSelectedCopies(Player, A$, B$, C$, D$)
+	If A$ <> "" And SelectedCopies(A$, A$, B$, C$, D$) > BackpackCount(Player, Int(A$)) Then Return False
+	If B$ <> "" And SelectedCopies(B$, A$, B$, C$, D$) > BackpackCount(Player, Int(B$)) Then Return False
+	If C$ <> "" And SelectedCopies(C$, A$, B$, C$, D$) > BackpackCount(Player, Int(C$)) Then Return False
+	If D$ <> "" And SelectedCopies(D$, A$, B$, C$, D$) > BackpackCount(Player, Int(D$)) Then Return False
+	Return True
+End Function
+
+Function LoseOneGem(Player, A$, B$, C$, D$)
+	Count = 0
+	If A$ <> "" Then Count = Count + 1
+	If B$ <> "" Then Count = Count + 1
+	If C$ <> "" Then Count = Count + 1
+	If D$ <> "" Then Count = Count + 1
+	Choice = Rand(1, Count)
+	If A$ <> ""
+		Choice = Choice - 1
+		If Choice = 0 Then GiveItem(Player, ItemName(SelectedItem(Player, A$)), -1) : Return
+	EndIf
+	If B$ <> ""
+		Choice = Choice - 1
+		If Choice = 0 Then GiveItem(Player, ItemName(SelectedItem(Player, B$)), -1) : Return
+	EndIf
+	If C$ <> ""
+		Choice = Choice - 1
+		If Choice = 0 Then GiveItem(Player, ItemName(SelectedItem(Player, C$)), -1) : Return
+	EndIf
+	If D$ <> "" Then GiveItem(Player, ItemName(SelectedItem(Player, D$)), -1)
+End Function
+
+Function PrintRecipes()
+	Player = Actor()
+	Output(Player, "Enchant recipes with distinct gems only. Each batch lists the selection, effect, bonus, and skill requirement.")
+	For GemCount = 1 To 4
+		Select GemCount
+			Case 1 : RequiredSkill = 20
+			Case 2 : RequiredSkill = 45
+			Case 3 : RequiredSkill = 60
+			Case 4 : RequiredSkill = 85
+		End Select
+		Output(Player, GemCount + "-gem combinations (Enchanting " + RequiredSkill + "):")
+		RecipeBatch$ = ""
+		For GemA = 1 To 8
+			If GemCount = 1
+				RecipeBatch$ = QueueRecipeLine$(Player, GemA, 0, 0, 0, GemCount, RequiredSkill, RecipeBatch$)
+			Else
+				For GemB = GemA + 1 To 8
+					If GemCount = 2
+						RecipeBatch$ = QueueRecipeLine$(Player, GemA, GemB, 0, 0, GemCount, RequiredSkill, RecipeBatch$)
+					Else
+						For GemC = GemB + 1 To 8
+							If GemCount = 3
+								RecipeBatch$ = QueueRecipeLine$(Player, GemA, GemB, GemC, 0, GemCount, RequiredSkill, RecipeBatch$)
+							Else
+								For GemD = GemC + 1 To 8
+									RecipeBatch$ = QueueRecipeLine$(Player, GemA, GemB, GemC, GemD, GemCount, RequiredSkill, RecipeBatch$)
+								Next
+							EndIf
+						Next
+					EndIf
+				Next
+			EndIf
+		Next
+		If RecipeBatch$ <> "" Then Output(Player, RecipeBatch$, 255, 255, 255)
+		DoEvents(100)
+	Next
+	Output(Player, "Finished listing all 162 distinct-gem combinations.")
+End Function
+
+Function QueueRecipeLine$(Player, GemAIndex, GemBIndex, GemCIndex, GemDIndex, GemCount, RequiredSkill, RecipeBatch$)
+	GemAName$ = GemNameFromIndex$(GemAIndex)
+	GemBName$ = GemNameFromIndex$(GemBIndex)
+	GemCName$ = GemNameFromIndex$(GemCIndex)
+	GemDName$ = GemNameFromIndex$(GemDIndex)
+	TargetIndex = MatchGemRecipe(GemAName$, GemBName$, GemCName$, GemDName$, GemCount)
+	EffectName$ = EnchantmentTargetName$(TargetIndex)
+	EffectType$ = EnchantmentTargetType$(TargetIndex)
+	EffectValue = GemCount * EnchantmentValueScale(TargetIndex, EffectName$, EffectType$)
+	GemList$ = GemAName$
+	If GemBName$ <> "" Then GemList$ = GemList$ + " + " + GemBName$
+	If GemCName$ <> "" Then GemList$ = GemList$ + " + " + GemCName$
+	If GemDName$ <> "" Then GemList$ = GemList$ + " + " + GemDName$
+	If EffectType$ = "RESIST"
+		EffectDescription$ = EffectName$ + " resistance +" + EffectValue + " (weapons change damage type)"
+	Else
+		EffectDescription$ = EffectName$ + " +" + EffectValue
+	EndIf
+	Line$ = GemList$ + " -> " + EffectDescription$
+	If RecipeBatch$ <> "" And Len(RecipeBatch$) + Len(Line$) + 3 > 450
+		Output(Player, RecipeBatch$, 255, 255, 255)
+		DoEvents(100)
+		RecipeBatch$ = Line$
+	ElseIf RecipeBatch$ = ""
+		RecipeBatch$ = Line$
+	Else
+		RecipeBatch$ = RecipeBatch$ + " ; " + Line$
+	EndIf
+	Return RecipeBatch$
+End Function
+
+Function GemNameFromIndex$(GemIndex)
+	Select GemIndex
+		Case 1 : Return "Ruby"
+		Case 2 : Return "Sapphire"
+		Case 3 : Return "Topaz"
+		Case 4 : Return "Amethyst"
+		Case 5 : Return "Diamond"
+		Case 6 : Return "Emerald"
+		Case 7 : Return "Garnet"
+		Case 8 : Return "Malachite"
+	End Select
+	Return ""
 End Function

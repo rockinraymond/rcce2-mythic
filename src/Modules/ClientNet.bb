@@ -1040,6 +1040,35 @@ Function UpdateNetwork()
 						FreeDialog(RCE_IntFromStr(Mid$(M\MessageData$, 2)))
 				End Select
 
+			; Crafting window request
+			Case P_Crafting
+				If Left$(M\MessageData$, 1) = "O"
+					SessionHandle = RCE_IntFromStr(Mid$(M\MessageData$, 2, 4))
+					If Len(M\MessageData$) = 5
+						CreateCraftingWindow(SessionHandle)
+					ElseIf Len(M\MessageData$) >= 7
+						WindowTitleLength = RCE_IntFromStr(Mid$(M\MessageData$, 6, 1))
+						ButtonLengthOffset = 7 + WindowTitleLength
+						If WindowTitleLength <= 120 And ButtonLengthOffset <= Len(M\MessageData$)
+							CombineButtonLength = RCE_IntFromStr(Mid$(M\MessageData$, ButtonLengthOffset, 1))
+							If CombineButtonLength <= 120
+								WindowTitle$ = Mid$(M\MessageData$, 7, WindowTitleLength)
+								CombineButtonText$ = Mid$(M\MessageData$, ButtonLengthOffset + 1, CombineButtonLength)
+								HintLengthOffset = ButtonLengthOffset + CombineButtonLength + 1
+								If Len(M\MessageData$) = ButtonLengthOffset + CombineButtonLength
+									CreateCraftingWindow(SessionHandle, WindowTitle$, CombineButtonText$)
+								ElseIf HintLengthOffset <= Len(M\MessageData$)
+									SelectionHintLength = RCE_IntFromStr(Mid$(M\MessageData$, HintLengthOffset, 1))
+									If SelectionHintLength <= 120 And Len(M\MessageData$) = HintLengthOffset + SelectionHintLength
+										SelectionHint$ = Mid$(M\MessageData$, HintLengthOffset + 1, SelectionHintLength)
+										CreateCraftingWindow(SessionHandle, WindowTitle$, CombineButtonText$, SelectionHint$)
+									EndIf
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+
 			; Actor dead
 			Case P_ActorDead
 				RuntimeID = RCE_IntFromStr(Mid$(M\MessageData$, 1, 2))

@@ -1,14 +1,212 @@
 Using "RC_Core.rcm"
+
 Function Main()
-
 	Player = Actor()
-    TargetItem = Parameter(1)
+	TargetItem% = Int(Parameter(1))
+	If TargetItem = 0 Or ItemName(TargetItem) = ""
+		Output(Player, "The selected item is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If IsOwnedItemForDisenchant(Player, TargetItem) = False
+		Output(Player, "The selected item is no longer in your inventory.", 255, 100, 100)
+		Return
+	EndIf
+	If MaxAttribute(Player, "Enchanting") < 100 Then SetMaxAttribute(Player, "Enchanting", 100)
 
-    NameOfItem$ = ItemName(TargetItem)
+	EnchantingSkill = Attribute(Player, "Enchanting")
+	If EnchantingSkill < 0 Then EnchantingSkill = 0
+	If EnchantingSkill > 100 Then EnchantingSkill = 100
+	SalvageChance = 35 + Int(EnchantingSkill * 3 / 5)
+	If SalvageChance > 95 Then SalvageChance = 95
 
-    Output(Player, "You dismantle: " + NameOfItem$, 255, 0, 0)
-	
+	TargetItemName$ = ItemName(TargetItem)
+	HasEnchantments = False
+	TotalGems = 0
+	RubyCount = 0
+	SapphireCount = 0
+	TopazCount = 0
+	AmethystCount = 0
+	DiamondCount = 0
+	EmeraldCount = 0
+	GarnetCount = 0
+	MalachiteCount = 0
 
-	Return
+	For TargetIndex = 1 To 42
+		TargetName$ = EnchantmentTargetName$(TargetIndex)
+		CurrentValue = ItemAttribute(TargetItem, TargetName$)
+		BaseValue = ItemAttribute(TargetItem, TargetName$, 0, 1)
+		ValueDifference = CurrentValue - BaseValue
+		If ValueDifference <> 0
+			HasEnchantments = True
+			Scale = EnchantmentValueScale(TargetIndex, TargetName$, EnchantmentTargetType$(TargetIndex))
+			GemRolls = Int(Abs(ValueDifference) / Scale)
+			If GemRolls < 1 Then GemRolls = 1
+			If GemRolls > 4 Then GemRolls = 4
+			GemName$ = SalvageGemName$(TargetIndex)
+			Recovered = RollSalvageGems(GemRolls, SalvageChance)
+			TotalGems = TotalGems + Recovered
+			If GemName$ = "Ruby" Then RubyCount = RubyCount + Recovered
+			If GemName$ = "Sapphire" Then SapphireCount = SapphireCount + Recovered
+			If GemName$ = "Topaz" Then TopazCount = TopazCount + Recovered
+			If GemName$ = "Amethyst" Then AmethystCount = AmethystCount + Recovered
+			If GemName$ = "Diamond" Then DiamondCount = DiamondCount + Recovered
+			If GemName$ = "Emerald" Then EmeraldCount = EmeraldCount + Recovered
+			If GemName$ = "Garnet" Then GarnetCount = GarnetCount + Recovered
+			If GemName$ = "Malachite" Then MalachiteCount = MalachiteCount + Recovered
+		EndIf
+	Next
 
+	For TargetIndex = 43 To 57
+		TargetName$ = EnchantmentTargetName$(TargetIndex)
+		CurrentValue = ItemAttribute(TargetItem, TargetName$, 1)
+		BaseValue = ItemAttribute(TargetItem, TargetName$, 1, 1)
+		ValueDifference = CurrentValue - BaseValue
+		If ValueDifference <> 0
+			HasEnchantments = True
+			GemRolls = Abs(ValueDifference)
+			If GemRolls > 4 Then GemRolls = 4
+			GemName$ = SalvageGemName$(TargetIndex)
+			Recovered = RollSalvageGems(GemRolls, SalvageChance)
+			TotalGems = TotalGems + Recovered
+			If GemName$ = "Ruby" Then RubyCount = RubyCount + Recovered
+			If GemName$ = "Sapphire" Then SapphireCount = SapphireCount + Recovered
+			If GemName$ = "Topaz" Then TopazCount = TopazCount + Recovered
+			If GemName$ = "Amethyst" Then AmethystCount = AmethystCount + Recovered
+			If GemName$ = "Diamond" Then DiamondCount = DiamondCount + Recovered
+			If GemName$ = "Emerald" Then EmeraldCount = EmeraldCount + Recovered
+			If GemName$ = "Garnet" Then GarnetCount = GarnetCount + Recovered
+			If GemName$ = "Malachite" Then MalachiteCount = MalachiteCount + Recovered
+		EndIf
+	Next
+
+	CurrentDamageType$ = ItemDamageType(TargetItem)
+	BaseDamageType$ = ItemDamageType(TargetItem, 1)
+	If CurrentDamageType$ <> "" And CurrentDamageType$ <> BaseDamageType$
+		HasEnchantments = True
+		DamageTargetIndex = DamageTypeTargetIndex(CurrentDamageType$)
+		If DamageTargetIndex > 0
+			GemName$ = SalvageGemName$(DamageTargetIndex)
+			Recovered = RollSalvageGems(1, SalvageChance)
+			TotalGems = TotalGems + Recovered
+			If GemName$ = "Ruby" Then RubyCount = RubyCount + Recovered
+			If GemName$ = "Sapphire" Then SapphireCount = SapphireCount + Recovered
+			If GemName$ = "Topaz" Then TopazCount = TopazCount + Recovered
+			If GemName$ = "Amethyst" Then AmethystCount = AmethystCount + Recovered
+			If GemName$ = "Diamond" Then DiamondCount = DiamondCount + Recovered
+			If GemName$ = "Emerald" Then EmeraldCount = EmeraldCount + Recovered
+			If GemName$ = "Garnet" Then GarnetCount = GarnetCount + Recovered
+			If GemName$ = "Malachite" Then MalachiteCount = MalachiteCount + Recovered
+		EndIf
+	EndIf
+
+	If HasEnchantments = False
+		Output(Player, TargetItemName$ + " has no enchantments to disenchant.", 255, 180, 100)
+		Return
+	EndIf
+
+	GiveItem(Player, TargetItemName$, -1, TargetItem)
+	If RubyCount > 0 Then GiveItem(Player, "Ruby", RubyCount)
+	If SapphireCount > 0 Then GiveItem(Player, "Sapphire", SapphireCount)
+	If TopazCount > 0 Then GiveItem(Player, "Topaz", TopazCount)
+	If AmethystCount > 0 Then GiveItem(Player, "Amethyst", AmethystCount)
+	If DiamondCount > 0 Then GiveItem(Player, "Diamond", DiamondCount)
+	If EmeraldCount > 0 Then GiveItem(Player, "Emerald", EmeraldCount)
+	If GarnetCount > 0 Then GiveItem(Player, "Garnet", GarnetCount)
+	If MalachiteCount > 0 Then GiveItem(Player, "Malachite", MalachiteCount)
+	If TotalGems > 0
+		Output(Player, "You disenchanted " + TargetItemName$ + " and recovered " + TotalGems + " gems.", 100, 255, 150)
+	Else
+		Output(Player, "You disenchanted " + TargetItemName$ + ", but recovered no gems.", 255, 180, 100)
+	EndIf
+End Function
+
+Function EnchantmentTargetName$(TargetIndex)
+	AttributeTargets$ = "Health|Mana|Strength|Dexterity|Agility|Toughness|Constitution|Intelligence|Wisdom|Charisma|Swords|Daggers|Axes|Blunt Weapons|Polearms/Spears|Bows|Staves|Unarmed|Light Armor|Medium Armor|Heavy Armor|Block|Arcane Casting|Divine Casting|Druidic Spells|Illusion Spells|Necromancy|Stealth|Trap Disarming|Lockpicking|Pickpocketing|Enchanting|Alchemy|Armorer|Movement|Attack Bonus|Armor Bonus|Damage Bonus|Stealth Mod|Spirit|ATK Speed Bonus|Carry Weight Mod"
+	ResistanceTargets$ = "Blunt|Edged|Missile|Magical|Frost|Fire|Lightning|Holy|Unholy|Poison|Paralysis|Spells|Wands|Dragon Breath|Death Ray"
+	If TargetIndex >= 1 And TargetIndex <= 42 Then Return Split$(AttributeTargets$, TargetIndex, "|")
+	If TargetIndex >= 43 And TargetIndex <= 57 Then Return Split$(ResistanceTargets$, TargetIndex - 42, "|")
+	Return ""
+End Function
+
+Function EnchantmentTargetType$(TargetIndex)
+	If TargetIndex > 42 Then Return "RESIST"
+	If (TargetIndex >= 11 And TargetIndex <= 24) Or (TargetIndex >= 28 And TargetIndex <= 34) Then Return "SKILL"
+	If TargetIndex >= 1 And TargetIndex <= 42 Then Return "ATTRIBUTE"
+	Return ""
+End Function
+
+Function EnchantmentValueScale(TargetIndex, EffectName$, EffectType$)
+	If EffectType$ = "SKILL" Then Return 5
+	If EffectName$ = "Movement" Or EffectName$ = "ATK Speed Bonus" Then Return 5
+	If EffectName$ = "Carry Weight Mod" Then Return 10
+	Return 1
+End Function
+
+Function SalvageGemName$(TargetIndex)
+	If TargetIndex >= 3 And TargetIndex <= 10 Then Return GemNameFromIndex$(TargetIndex - 2)
+	If TargetIndex >= 43
+		Select TargetIndex
+			Case 43 : Return "Garnet"
+			Case 44 : Return "Diamond"
+			Case 45 : Return "Topaz"
+			Case 46 : Return "Amethyst"
+			Case 47 : Return "Sapphire"
+			Case 48 : Return "Ruby"
+			Case 49 : Return "Topaz"
+			Case 50 : Return "Diamond"
+			Case 51 : Return "Garnet"
+			Case 52 : Return "Emerald"
+			Case 53 : Return "Malachite"
+			Case 54 : Return "Amethyst"
+			Case 55 : Return "Amethyst"
+			Case 56 : Return "Ruby"
+			Case 57 : Return "Diamond"
+		End Select
+	EndIf
+	GemIndex = TargetIndex - 1
+	GemIndex = GemIndex - Int(GemIndex / 8) * 8 + 1
+	Return GemNameFromIndex$(GemIndex)
+End Function
+
+Function GemNameFromIndex$(GemIndex)
+	Select GemIndex
+		Case 1 : Return "Ruby"
+		Case 2 : Return "Sapphire"
+		Case 3 : Return "Topaz"
+		Case 4 : Return "Amethyst"
+		Case 5 : Return "Diamond"
+		Case 6 : Return "Emerald"
+		Case 7 : Return "Garnet"
+		Case 8 : Return "Malachite"
+	End Select
+	Return ""
+End Function
+
+Function DamageTypeTargetIndex(DamageType$)
+	For TargetIndex = 43 To 57
+		If EnchantmentTargetName$(TargetIndex) = DamageType$ Then Return TargetIndex
+	Next
+	Return 0
+End Function
+
+Function RollSalvageGems(GemRolls, SalvageChance)
+	Recovered = 0
+	For Roll = 1 To GemRolls
+		If Rand(1, 100) <= SalvageChance Then Recovered = Recovered + 1
+	Next
+	Return Recovered
+End Function
+
+Function IsOwnedItemForDisenchant(Player, TargetItem)
+	For Position = 1 To 32
+		If ActorBackpack(Player, Position) = TargetItem Then Return True
+	Next
+	If ActorWeapon(Player) = TargetItem Or ActorShield(Player) = TargetItem Or ActorHat(Player) = TargetItem Or ActorChest(Player) = TargetItem Or ActorHands(Player) = TargetItem Or ActorBelt(Player) = TargetItem Or ActorFeet(Player) = TargetItem Or ActorLegs(Player) = TargetItem Then Return True
+	For Position = 1 To 4
+		If ActorRing(Player, Position) = TargetItem Then Return True
+	Next
+	For Position = 1 To 2
+		If ActorAmulet(Player, Position) = TargetItem Then Return True
+	Next
+	Return False
 End Function

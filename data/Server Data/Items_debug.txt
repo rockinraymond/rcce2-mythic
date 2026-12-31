@@ -1908,3 +1908,233 @@ Item Name: White Robe
 Value: 100
 Rarity: 1
 
+Item ID: 382
+Item Name: Golden Beeswax
+Value: 250
+Rarity: 1
+
+Item ID: 383
+Item Name: Wild Berry
+Value: 750
+Rarity: 1
+
+Item ID: 384
+Item Name: Black Orchid Bloom
+Value: 1500
+Rarity: 1
+
+Item ID: 385
+Item Name: Grave Ash
+Value: 1500
+Rarity: 1
+
+Item ID: 386
+Item Name: Pale Bone Dust
+Value: 1250
+Rarity: 1
+
+Item ID: 387
+Item Name: Ancient Bones
+Value: 500
+Rarity: 1
+
+Item ID: 388
+Item Name: Spiced Bug Jerky
+Value: 250
+Rarity: 1
+
+Item ID: 389
+Item Name: Barbed Cactus Needles
+Value: 750
+Rarity: 1
+
+Item ID: 390
+Item Name: Wolf Fang
+Value: 1500
+Rarity: 1
+
+Item ID: 391
+Item Name: Skyfeather
+Value: 1250
+Rarity: 1
+
+Item ID: 392
+Item Name: Sunfruit
+Value: 750
+Rarity: 1
+
+Item ID: 393
+Item Name: Refined Gold Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 394
+Item Name: Gold Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 395
+Item Name: Gold Dust
+Value: 1500
+Rarity: 1
+
+Item ID: 396
+Item Name: Alchemical Goop
+Value: 1500
+Rarity: 1
+
+Item ID: 397
+Item Name: Wild Honeycomb
+Value: 1000
+Rarity: 1
+
+Item ID: 398
+Item Name: Refined Iron Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 399
+Item Name: Iron Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 400
+Item Name: Iron Dust
+Value: 750
+Rarity: 1
+
+Item ID: 401
+Item Name: Refined Lead Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 402
+Item Name: Lead Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 403
+Item Name: Lead Dust
+Value: 250
+Rarity: 1
+
+Item ID: 404
+Item Name: Mooncap Mushroom
+Value: 750
+Rarity: 1
+
+Item ID: 405
+Item Name: Clear Quartz
+Value: 1000
+Rarity: 1
+
+Item ID: 406
+Item Name: Refined Silver Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 407
+Item Name: Silver Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 408
+Item Name: Silver Dust
+Value: 1500
+Rarity: 1
+
+Item ID: 409
+Item Name: Refined Sunsilver Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 410
+Item Name: Sunsilver Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 411
+Item Name: Sunsilver Dust
+Value: 1500
+Rarity: 1
+
+Item ID: 412
+Item Name: Blackwood Tar
+Value: 750
+Rarity: 1
+
+Item ID: 413
+Item Name: Tiger Eye Stone
+Value: 250
+Rarity: 1
+
+Item ID: 414
+Item Name: Refined Tin Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 415
+Item Name: Tin Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 416
+Item Name: Tin Dust
+Value: 250
+Rarity: 1
+
+Item ID: 417
+Item Name: Refined Zinc Ingot
+Value: 250
+Rarity: 1
+
+Item ID: 418
+Item Name: Zinc Vein Ore
+Value: 250
+Rarity: 1
+
+Item ID: 419
+Item Name: Zinc Dust
+Value: 1000
+Rarity: 1
+
+Item ID: 420
+Item Name: Amethyst
+Value: 6000
+Rarity: 2
+
+Item ID: 421
+Item Name: Diamond
+Value: 16000
+Rarity: 2
+
+Item ID: 422
+Item Name: Emerald
+Value: 12000
+Rarity: 2
+
+Item ID: 423
+Item Name: Garnet
+Value: 8000
+Rarity: 2
+
+Item ID: 424
+Item Name: Malachite
+Value: 4000
+Rarity: 2
+
+Item ID: 425
+Item Name: Ruby
+Value: 14000
+Rarity: 2
+
+Item ID: 426
+Item Name: Sapphire
+Value: 10000
+Rarity: 2
+
+Item ID: 427
+Item Name: Topaz
+Value: 2000
+Rarity: 2
+

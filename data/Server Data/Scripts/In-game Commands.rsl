@@ -334,3 +334,59 @@ End Function
 function resetCasting()
 	DeleteActorEffect(Actor(), "Casting")
 End Function
+
+; /CraftingTest opens the Alchemy recipe window.
+Function CraftingTest()
+	Player = Actor()
+	GiveItem(Player, "Wild Berry", 1)
+	GiveItem(Player, "Mooncap Mushroom", 1)
+	OpenCrafting(Player, "AlchemyCrafting", "BrewPotion", 0, "Alchemy", "Brew Potion", "Select ingredients.")
+	Return
+End Function
+
+; /EnchantingTest supplies four gems and opens enchanting for equipped gear.
+Function EnchantingTest()
+	Player = Actor()
+	If PlayerIsGM(Player) = False
+		Output(Player, "This test command is GM-only.", 255, 100, 100)
+		Return
+	EndIf
+
+	EnchantTargetHandle% = ActorWeapon(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorShield(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorHat(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorChest(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorHands(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorBelt(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorLegs(Player)
+	If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorFeet(Player)
+	For Slot = 1 To 4
+		If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorRing(Player, Slot)
+	Next
+	For Slot = 1 To 2
+		If EnchantTargetHandle = 0 Then EnchantTargetHandle = ActorAmulet(Player, Slot)
+	Next
+	If EnchantTargetHandle = 0
+		Output(Player, "Equip a weapon, armor piece, ring, or amulet first.", 255, 180, 100)
+		Return
+	EndIf
+
+	GiveItem(Player, "Ruby", 1)
+	GiveItem(Player, "Sapphire", 1)
+	GiveItem(Player, "Topaz", 1)
+	GiveItem(Player, "Amethyst", 1)
+	EnchantTargetParam$ = "" + EnchantTargetHandle
+	ThreadExecute("EnchantItem", "Main", Player, 0, EnchantTargetParam$)
+	Return
+End Function
+
+; /EnchantingCombos prints the 162 distinct-gem combinations in chat batches.
+Function EnchantingCombos()
+	Player = Actor()
+	If PlayerIsGM(Player) = False
+		Output(Player, "This test command is GM-only.", 255, 100, 100)
+		Return
+	EndIf
+	ThreadExecute("EnchantItem", "PrintRecipes", Player, 0)
+	Return
+End Function

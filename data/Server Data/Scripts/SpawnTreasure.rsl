@@ -19,9 +19,16 @@ Function Main()
 
         ;Chance of Dropping Jewlery
         JewelryDrop = Rand(1,100)
-        If (JewelryDrop <= 45 + (ChestLevel * 5))   
+        If (JewelryDrop <= 25 + (ChestLevel * 5))   
             AmtOfJewelry = DropJewelry(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
             ChestXP = ChestXp + (250 * AmtOfJewelry)
+        EndIf
+
+        ;Chance of dropping a gem
+        GemDrop = Rand(1,100)
+        If GemDrop <= 30 + (ChestLevel * 5)
+            AmtOfGems = DropGems(Player, ChestZone$,ChestX,ChestY,ChestZ)
+            ChestXP = ChestXp + (250 * AmtOfGems)
         EndIf
 
 		;Chance of Dropping a potion
@@ -33,14 +40,14 @@ Function Main()
 
 		;Chance of Dropping a Tome
 		TomeDrop = Rand(1,100)
-		If (TomeDrop <= 10 + (ChestLevel * 5))   
+		If (TomeDrop <= 15 + (ChestLevel * 5))   
             AmtOfTomes = DropTomes(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
             ChestXP = ChestXp + (400 * AmtOfTomes)
         EndIf
 
         ;Chance of Dropping a Magic Item
         MagicItemDrop = Rand(1,100)
-        If (MagicItemDrop <= 35 + (ChestLevel * 5))   
+        If (MagicItemDrop <= 20 + (ChestLevel * 5))   
             AmtOfMagItems = DropMagicItems(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
             ChestXP = ChestXp + (500 * AmtOfMagItems)
         EndIf
@@ -174,6 +181,31 @@ Function DropJewelry(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)
         EndIf                    
     Next
     Return DropAmt
+End Function
+
+Function DropGems(Player, ChestZone$,ChestX,ChestY,ChestZ)
+    PartyCount = CountPartyMembers(Player) + 1
+    GemIndex = Rand(1,8)
+    Select GemIndex
+        Case 1 : ItemName$ = "Topaz"
+        Case 2 : ItemName$ = "Malachite"
+        Case 3 : ItemName$ = "Amethyst"
+        Case 4 : ItemName$ = "Garnet"
+        Case 5 : ItemName$ = "Sapphire"
+        Case 6 : ItemName$ = "Emerald"
+        Case 7 : ItemName$ = "Ruby"
+        Case 8 : ItemName$ = "Diamond"
+    End Select
+
+    SpawnItem(ItemName$,1,ChestZone$,ChestX,ChestY,ChestZ)
+    Output(Player, ItemName$ + " dropped on the ground!", 255, 255, 0)
+    If PartyCount > 1
+        For Count = 1 To PartyCount - 1
+            Ac = PartyMember(Player, Count)
+            Output(Ac, ItemName$ + " dropped on the ground!", 255, 255, 0)
+        Next
+    EndIf
+    Return 1
 End Function
 
 Function DropPotions(Player, ChestZone$,ChestX,ChestY,ChestZ, ChestLevel)

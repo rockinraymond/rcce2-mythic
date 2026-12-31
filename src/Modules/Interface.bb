@@ -17,6 +17,15 @@ Type TextInput
 	Field TextBox, AcceptButton
 	Field ScriptHandle
 End Type
+Type CraftingUI
+	Field Win
+	Field InputButtons[3]
+	Field InputLabels[3]
+	Field CombineButton, CancelButton
+	Field SessionHandle
+	Field SelectedSlots[3]
+End Type
+Global CraftingUI.CraftingUI
 
 ; Chat bubbles
 Global UseBubbles, BubblesR, BubblesG, BubblesB

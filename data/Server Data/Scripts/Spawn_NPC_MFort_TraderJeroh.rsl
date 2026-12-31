@@ -24,6 +24,4 @@ Function Main()
     GiveItem(NPC, "Grey Robe", 1)
     GiveItem(NPC, "White Robe", 1)
 
-
-
 End Function
