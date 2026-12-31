@@ -42,12 +42,91 @@ End Function
 
 Function GiveKillMoney(Player, CopperAmount)
 	If Player <= 0 Or CopperAmount <= 0 Then Return
+	CopperAmount = ApplyHirelingRewardPenalty(Player, CopperAmount)
+	If CopperAmount <= 0 Then Return
 	GoldAmount = Int(CopperAmount / 100)
 	RemainingCopper = CopperAmount - (GoldAmount * 100)
 	SilverAmount = Int(RemainingCopper / 10)
 	CopperAmount = RemainingCopper - (SilverAmount * 10)
 	ChangeMoney(Player, GoldAmount * 100 + SilverAmount * 10 + CopperAmount)
-	Output(Player, "You received " + GoldAmount + " gold, " + SilverAmount + " silver, and " + CopperAmount + " copper from the kill.", 255, 215, 0)
+	LootMessage$ = "You loot "
+	CurrencyCount = 0
+	If GoldAmount > 0
+		LootMessage$ = LootMessage$ + GoldAmount + " gold"
+		CurrencyCount = CurrencyCount + 1
+	EndIf
+	If SilverAmount > 0
+		If CurrencyCount > 0 Then LootMessage$ = LootMessage$ + ", "
+		LootMessage$ = LootMessage$ + SilverAmount + " silver"
+		CurrencyCount = CurrencyCount + 1
+	EndIf
+	If CopperAmount > 0
+		If CurrencyCount > 0 Then LootMessage$ = LootMessage$ + ", "
+		LootMessage$ = LootMessage$ + CopperAmount + " copper"
+	EndIf
+	Output(Player, LootMessage$ + " from the corpse.", 255, 215, 0)
+End Function
+
+Function ApplyHirelingRewardPenalty(Player, Amount)
+	If Amount <= 0 Or Player <= 0 Then Return Amount
+	HirelingCount = CountNonImageFollowers(Player)
+	CharismaBonus = AbilityBonus(Attribute(Player, "Charisma"))
+	PenaltyPercent = HirelingCount * (10 - CharismaBonus)
+	If PenaltyPercent < 0 Then PenaltyPercent = 0
+	If PenaltyPercent > 100 Then PenaltyPercent = 100
+	Return Amount * (100 - PenaltyPercent) / 100
+End Function
+
+Function CountNonImageFollowers(Player)
+	FollowerCount = ActorPets(Player)
+	MirrorImageCount = 0
+	PlayerActorID = ActorIDFromInstance(Player)
+	First = FirstActorInZone(ActorZone(Player), ActorZoneInstance(Player))
+	If First > 0
+		Current = First
+		Repeat
+			If ActorLeader(Current) = Player And ActorIsHuman(Current) = 0
+				If ActorIDFromInstance(Current) = PlayerActorID And Name(Current) = Name(Player) And MaxAttribute(Current, "Health") = 1
+					MirrorImageCount = MirrorImageCount + 1
+				EndIf
+			EndIf
+			Current = NextActorInZone(Current)
+		Until Current = First
+	EndIf
+	FollowerCount = FollowerCount - MirrorImageCount
+	If FollowerCount < 0 Then FollowerCount = 0
+	Return FollowerCount
+End Function
+
+Function AbilityBonus(SkillLevel%)
+	Select SkillLevel
+	Case 3 : Return -3
+	Case 4 : Return -2
+	Case 5 : Return -2
+	Case 6 : Return -1
+	Case 7 : Return -1
+	Case 8 : Return -1
+	Case 9 : Return -1
+	Case 10 : Return 0
+	Case 11 : Return 0
+	Case 12 : Return 0
+	Case 13 : Return 1
+	Case 14 : Return 1
+	Case 15 : Return 1
+	Case 16 : Return 2
+	Case 17 : Return 2
+	Case 18 : Return 3
+	Case 19 : Return 3
+	Case 20 : Return 4
+	Case 21 : Return 4
+	Case 22 : Return 4
+	Case 23 : Return 5
+	Case 24 : Return 5
+	Case 25 : Return 5
+	End Select
+	If SkillLevel > 25 Then Return Int((SkillLevel - 10) / 2)
+	If SkillLevel < 3 Then Return -4
+	Return 0
 End Function
 
 Function NotifyKillParty(Player, Message$)

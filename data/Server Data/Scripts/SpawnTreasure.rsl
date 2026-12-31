@@ -53,8 +53,89 @@ Function Main()
         EndIf
 
         If ChestXP > 0
-            GiveXP(Player,ChestXP)
+            GiveChestXP(Player,ChestXP)
         EndIf
+End Function
+
+Function GiveChestXP(Player, ChestXP)
+	If Player <= 0 Or ChestXP <= 0 Then Return
+	PartyMembers = CountPartyMembers(Player)
+	PartySize = PartyMembers + 1
+	PartyXP = ChestXP / PartySize
+	RemainderXP = ChestXP - (PartyXP * PartySize)
+
+	AdjustedXP = ApplyHirelingRewardPenalty(Player, PartyXP + RemainderXP)
+	If AdjustedXP > 0 Then GiveXP(Player, AdjustedXP, 1)
+
+	For MemberIndex = 1 To PartyMembers
+		PartyPlayer = PartyMember(Player, MemberIndex)
+		If PartyPlayer > 0
+			AdjustedXP = ApplyHirelingRewardPenalty(PartyPlayer, PartyXP)
+			If AdjustedXP > 0 Then GiveXP(PartyPlayer, AdjustedXP, 1)
+		EndIf
+	Next
+End Function
+
+Function ApplyHirelingRewardPenalty(Player, Amount)
+	If Amount <= 0 Or Player <= 0 Then Return Amount
+	HirelingCount = CountNonImageFollowers(Player)
+	CharismaBonus = AbilityBonus(Attribute(Player, "Charisma"))
+	PenaltyPercent = HirelingCount * (10 - CharismaBonus)
+	If PenaltyPercent < 0 Then PenaltyPercent = 0
+	If PenaltyPercent > 100 Then PenaltyPercent = 100
+	Return Amount * (100 - PenaltyPercent) / 100
+End Function
+
+Function CountNonImageFollowers(Player)
+	FollowerCount = ActorPets(Player)
+	MirrorImageCount = 0
+	PlayerActorID = ActorIDFromInstance(Player)
+	First = FirstActorInZone(ActorZone(Player), ActorZoneInstance(Player))
+	If First > 0
+		Current = First
+		Repeat
+			If ActorLeader(Current) = Player And ActorIsHuman(Current) = 0
+				If ActorIDFromInstance(Current) = PlayerActorID And Name(Current) = Name(Player) And MaxAttribute(Current, "Health") = 1
+					MirrorImageCount = MirrorImageCount + 1
+				EndIf
+			EndIf
+			Current = NextActorInZone(Current)
+		Until Current = First
+	EndIf
+	FollowerCount = FollowerCount - MirrorImageCount
+	If FollowerCount < 0 Then FollowerCount = 0
+	Return FollowerCount
+End Function
+
+Function AbilityBonus(SkillLevel%)
+	Select SkillLevel
+	Case 3 : Return -3
+	Case 4 : Return -2
+	Case 5 : Return -2
+	Case 6 : Return -1
+	Case 7 : Return -1
+	Case 8 : Return -1
+	Case 9 : Return -1
+	Case 10 : Return 0
+	Case 11 : Return 0
+	Case 12 : Return 0
+	Case 13 : Return 1
+	Case 14 : Return 1
+	Case 15 : Return 1
+	Case 16 : Return 2
+	Case 17 : Return 2
+	Case 18 : Return 3
+	Case 19 : Return 3
+	Case 20 : Return 4
+	Case 21 : Return 4
+	Case 22 : Return 4
+	Case 23 : Return 5
+	Case 24 : Return 5
+	Case 25 : Return 5
+	End Select
+	If SkillLevel > 25 Then Return Int((SkillLevel - 10) / 2)
+	If SkillLevel < 3 Then Return -4
+	Return 0
 End Function
 
 Function GenerateCoins(CoinType$, ChestLevel)
@@ -923,35 +1004,50 @@ End Function
             
             ;Give to Opening Player
             Output(Player, "You opened a Chest!", 0, 255, 0)
-            If CopperShare > 0
-                Output(Player, "You recieve " + CopperShare + " copper piece(s)!", 184, 115, 51)
-                ;Output(Player, "You recieve " + CopperShare + "(" + TotalCopper + ")" + " copper piece(s)!", 184, 115, 51)
+            AdjustedShare = ApplyHirelingRewardPenalty(Player, TotalShare)
+            AdjustedCopper = AdjustedShare
+            AdjustedGold = Int(AdjustedCopper / 100)
+            AdjustedCopper = AdjustedCopper - (AdjustedGold * 100)
+            AdjustedSilver = Int(AdjustedCopper / 10)
+            AdjustedCopper = AdjustedCopper - (AdjustedSilver * 10)
+            If AdjustedCopper > 0
+                Output(Player, "You recieve " + AdjustedCopper + " copper piece(s)!", 184, 115, 51)
             EndIf
-            If SilverShare > 0
-                Output(Player, "You recieve " + SilverShare + " silver piece(s)!", 192, 192, 192)
-                ;Output(Player, "You recieve " + SilverShare + "(" + TotalSilver + ")" + " silver piece(s)!", 192, 192, 192)
+            If AdjustedSilver > 0
+                Output(Player, "You recieve " + AdjustedSilver + " silver piece(s)!", 192, 192, 192)
             EndIf
-            If GoldShare > 0
-                Output(Player, "You recieve " + GoldShare + " gold piece(s)!", 255, 215, 0)
-                ;Output(Player, "You recieve " + GoldShare + "(" + TotalGold + ")" + " gold piece(s)!", 255, 215, 0)
+            If AdjustedGold > 0
+                Output(Player, "You recieve " + AdjustedGold + " gold piece(s)!", 255, 215, 0)
             EndIf
-            ChangeMoney(Player, TotalShare)
+            ; If AdjustedShare < TotalShare
+            ;     Output(Player, "Your hirelings reduce this chest reward.", 255, 100, 100)
+            ; EndIf
+            ChangeMoney(Player, AdjustedGold * 100 + AdjustedSilver * 10 + AdjustedCopper)
             
             If PartyCount > 1
                 ; Send to each in turn
                 For Count = 1 to (PartyCount - 1) Step 1
                     Ac = PartyMember(Player, Count)
                     Output(Ac, PlayerName$ + " opened a Chest!", 0, 255, 0)
-                    If CopperShare > 0
-                        Output(Ac, "You recieve " + CopperShare + " copper piece(s)!", 184, 115, 51)
+                    AdjustedShare = ApplyHirelingRewardPenalty(Ac, TotalShare)
+                    AdjustedCopper = AdjustedShare
+                    AdjustedGold = Int(AdjustedCopper / 100)
+                    AdjustedCopper = AdjustedCopper - (AdjustedGold * 100)
+                    AdjustedSilver = Int(AdjustedCopper / 10)
+                    AdjustedCopper = AdjustedCopper - (AdjustedSilver * 10)
+                    If AdjustedCopper > 0
+                        Output(Ac, "You recieve " + AdjustedCopper + " copper piece(s)!", 184, 115, 51)
                     EndIf
-                    If SilverShare > 0
-                        Output(Ac, "You recieve " + SilverShare + " silver piece(s)!", 192, 192, 192)
+                    If AdjustedSilver > 0
+                        Output(Ac, "You recieve " + AdjustedSilver + " silver piece(s)!", 192, 192, 192)
                     EndIf
-                    If GoldShare > 0
-                        Output(Ac, "You recieve " + GoldShare + " gold piece(s)!", 255, 215, 0)
+                    If AdjustedGold > 0
+                        Output(Ac, "You recieve " + AdjustedGold + " gold piece(s)!", 255, 215, 0)
                     EndIf
-                    ChangeMoney(Ac, TotalShare)
+                    If AdjustedShare < TotalShare
+                        Output(Ac, "Your hirelings reduce this chest reward.", 255, 100, 100)
+                    EndIf
+                    ChangeMoney(Ac, AdjustedShare)
                 Next
             EndIf
 

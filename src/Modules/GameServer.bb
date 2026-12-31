@@ -92,6 +92,65 @@ Function GiveXP(A.ActorInstance, XP, IgnoreParty = 0)
 
 End Function
 
+; Gives monster-kill XP while applying each player's hireling reward penalty
+Function GiveXPForMonsterKill(A.ActorInstance, XP)
+	If A\Leader <> Null
+		GiveXPForMonsterKill(A\Leader, XP)
+		Return
+	EndIf
+
+	Party.Party = Object.Party(A\PartyID)
+	If Party <> Null
+		Members = 0
+		For i = 0 To 7
+			If Party\Player[i] <> Null
+				If Party\Player[i]\ServerArea = A\ServerArea Then Members = Members + 1
+			EndIf
+		Next
+
+		If Members > 0
+			PartyXP = XP / Members
+			RemainderXP = XP - (PartyXP * Members)
+			For i = 0 To 7
+				If Party\Player[i] <> Null
+					If Party\Player[i]\ServerArea = A\ServerArea
+						MemberXP = PartyXP
+						If Party\Player[i] = A Then MemberXP = MemberXP + RemainderXP
+						AddMonsterKillXP(Party\Player[i], MemberXP)
+					EndIf
+				EndIf
+			Next
+			Return
+		EndIf
+	EndIf
+
+	AddMonsterKillXP(A, XP)
+End Function
+
+Function AddMonsterKillXP(A.ActorInstance, XP)
+	If XP <= 0 Then Return
+
+	HirelingCount = A\NumberOfSlaves
+	CharismaAttribute = FindAttribute("Charisma")
+	CharismaBonus = 0
+	If CharismaAttribute >= 0
+		CharismaValue = A\Attributes\Value[CharismaAttribute]
+		If CharismaValue >= 3 Then CharismaBonus = GetAttributeModifier(CharismaValue)
+	EndIf
+
+	PenaltyPercent = HirelingCount * (10 - CharismaBonus)
+	If PenaltyPercent < 0 Then PenaltyPercent = 0
+	If PenaltyPercent > 100 Then PenaltyPercent = 100
+	AdjustedXP = XP * (100 - PenaltyPercent) / 100
+	If AdjustedXP <= 0 Then Return
+
+	A\XP = A\XP + AdjustedXP
+	If A\RNID > 0
+		ThreadScript("LevelUp", "Main", Handle(A), 0)
+		RCE_Send(Host, A\RNID, P_XPUpdate, "M" + RCE_StrFromInt$(AdjustedXP, 4), True)
+	EndIf
+End Function
+
 ; Kills off an actor instance
 Function KillActor(A.ActorInstance, Killer.ActorInstance)
 
@@ -117,7 +176,7 @@ Function KillActor(A.ActorInstance, Killer.ActorInstance)
 
 		; Give XP to the killer
 		XP = MobXPStandard(A\Level)
-		GiveXP(Killer, XP)
+		GiveXPForMonsterKill(Killer, XP)
 	EndIf
 
 	; Continue any paused scripts waiting for this event
@@ -154,11 +213,13 @@ Function KillActor(A.ActorInstance, Killer.ActorInstance)
 		Else
 			Params$ = Params$ + "," + A\Area$
 			RewardKiller.ActorInstance = Killer
-			If RewardKiller <> Null And RewardKiller\RNID <= 0
-				If RewardKiller\Leader <> Null And RewardKiller\Leader\RNID > 0
-					RewardKiller = RewardKiller\Leader
-				Else
-					RewardKiller = Null
+			If RewardKiller <> Null
+				If RewardKiller\RNID <= 0
+					If RewardKiller\Leader <> Null And RewardKiller\Leader\RNID > 0
+						RewardKiller = RewardKiller\Leader
+					Else
+						RewardKiller = Null
+					EndIf
 				EndIf
 			EndIf
 			ThreadScript("Death_Generic", "Main", Handle(RewardKiller), 0, Params$)
