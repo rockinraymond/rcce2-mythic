@@ -20,6 +20,37 @@ Function Main()
 	If SalvageChance > 95 Then SalvageChance = 95
 
 	TargetItemName$ = ItemName(TargetItem)
+	EnchantmentComplexity = CountDisenchantComplexity(TargetItem)
+	If EnchantmentComplexity = 0
+		Output(Player, TargetItemName$ + " has no enchantments to disenchant.", 255, 180, 100)
+		Return
+	EndIf
+
+	DisenchantTime = 20 + (EnchantmentComplexity * 10) + Int((100 - EnchantingSkill) / 2)
+	If DisenchantTime < 10 Then DisenchantTime = 10
+	If DisenchantTime > 120 Then DisenchantTime = 120
+	ShowProgressBar = ActorIsHuman(Player)
+	If ShowProgressBar > 0 Then Bar = CreateProgressBar(Player, 180, 100, 220, .4, .8, .2, .04, DisenchantTime, 0, "Disenchanting Item")
+	For Tick = 1 To DisenchantTime
+		If ShowProgressBar > 0 Then UpdateProgressBar(Player, Bar, Tick)
+		DoEvents(100)
+		If Attribute(Player, "Health") <= 0
+			If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+			Output(Player, "You cannot disenchant items when you are dead.", 255, 100, 100)
+			Return
+		EndIf
+	Next
+	If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+
+	If IsOwnedItemForDisenchant(Player, TargetItem) = False Or ItemName(TargetItem) <> TargetItemName$
+		Output(Player, "The item changed while you were disenchanting it. Try again.", 255, 100, 100)
+		Return
+	EndIf
+	If CountDisenchantComplexity(TargetItem) <> EnchantmentComplexity
+		Output(Player, "The item's enchantments changed while you were disenchanting it. Try again.", 255, 100, 100)
+		Return
+	EndIf
+
 	HasEnchantments = False
 	TotalGems = 0
 	RubyCount = 0
@@ -105,6 +136,7 @@ Function Main()
 	EndIf
 
 	GiveItem(Player, TargetItemName$, -1, TargetItem)
+	ZZADDSKILLXP(Player, "Enchanting", 20 + (EnchantmentComplexity * 5))
 	If RubyCount > 0 Then GiveItem(Player, "Ruby", RubyCount)
 	If SapphireCount > 0 Then GiveItem(Player, "Sapphire", SapphireCount)
 	If TopazCount > 0 Then GiveItem(Player, "Topaz", TopazCount)
@@ -118,6 +150,26 @@ Function Main()
 	Else
 		Output(Player, "You disenchanted " + TargetItemName$ + ", but recovered no gems.", 255, 180, 100)
 	EndIf
+End Function
+
+Function CountDisenchantComplexity(TargetItem)
+	Complexity = 0
+	For TargetIndex = 1 To 42
+		TargetName$ = EnchantmentTargetName$(TargetIndex)
+		If ItemAttribute(TargetItem, TargetName$) <> ItemAttribute(TargetItem, TargetName$, 0, 1)
+			Complexity = Complexity + 1
+		EndIf
+	Next
+	For TargetIndex = 43 To 57
+		TargetName$ = EnchantmentTargetName$(TargetIndex)
+		If ItemAttribute(TargetItem, TargetName$, 1) <> ItemAttribute(TargetItem, TargetName$, 1, 1)
+			Complexity = Complexity + 1
+		EndIf
+	Next
+	CurrentDamageType$ = ItemDamageType(TargetItem)
+	BaseDamageType$ = ItemDamageType(TargetItem, 1)
+	If CurrentDamageType$ <> "" And CurrentDamageType$ <> BaseDamageType$ Then Complexity = Complexity + 1
+	Return Complexity
 End Function
 
 Function EnchantmentTargetName$(TargetIndex)

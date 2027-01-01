@@ -86,6 +86,38 @@ Function ApplyGems()
 	SuccessChance = 65 + SkillDifference
 	If SuccessChance < 5 Then SuccessChance = 5
 	If SuccessChance > 95 Then SuccessChance = 95
+
+	EnchantTime = 20 + (GemCount * 15) + Int((RequiredSkill - EnchantingSkill) / 2)
+	If EnchantTime < 10 Then EnchantTime = 10
+	If EnchantTime > 120 Then EnchantTime = 120
+	ShowProgressBar = ActorIsHuman(Player)
+	If ShowProgressBar > 0 Then Bar = CreateProgressBar(Player, 100, 180, 40, .4, .8, .2, .04, EnchantTime, 0, "Enchanting Item")
+	For Tick = 1 To EnchantTime
+		If ShowProgressBar > 0 Then UpdateProgressBar(Player, Bar, Tick)
+		DoEvents(100)
+		If Attribute(Player, "Health") <= 0
+			If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+			Output(Player, "You cannot enchant items when you are dead.", 255, 100, 100)
+			Return
+		EndIf
+	Next
+	If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+
+	If IsOwnedItem(Player, TargetItem) = False
+		Output(Player, "The item you began enchanting is no longer in your inventory.", 255, 100, 100)
+		Return
+	EndIf
+	SelectionChanged = False
+	If Not ValidSelectedCopies(Player, Position1$, Position2$, Position3$, Position4$) Then SelectionChanged = True
+	If Position1$ <> "" And SelectedItem(Player, Position1$) <> Gem1 Then SelectionChanged = True
+	If Position2$ <> "" And SelectedItem(Player, Position2$) <> Gem2 Then SelectionChanged = True
+	If Position3$ <> "" And SelectedItem(Player, Position3$) <> Gem3 Then SelectionChanged = True
+	If Position4$ <> "" And SelectedItem(Player, Position4$) <> Gem4 Then SelectionChanged = True
+	If SelectionChanged
+		Output(Player, "Your gem selection changed. Please try again.", 255, 100, 100)
+		Return
+	EndIf
+
 	If Rand(1, 100) > SuccessChance
 		LossChance = 75 - Int(SkillDifference / 2)
 		If LossChance < 10 Then LossChance = 10

@@ -47,8 +47,9 @@ lost; the loss chance is `85% - 2%` per point above the requirement, clamped
 to 5-95%. `/CraftingTest` opens this recipe window and supplies a Berry and
 Mushroom for the basic Healing Potion recipe. The Water inventory action
 **Brew** opens the same window and consumes that Water when a valid recipe
-attempt is made. Ingredients and gems use the
-registered icons under
+attempt is made. Brewing shows a progress bar that takes longer for recipes
+with more ingredients and completes faster with higher Alchemy. Ingredients
+and gems use the registered icons under
 `data/Textures/Items/CraftingMaterials` and `data/Textures/Items/Gems`.
 Maien stocks the alchemy reagents and Jeroh stocks the gems.
 
@@ -84,14 +85,21 @@ Disenchant. The required skill is 20, 45, 60, or 85 for one, two, three, or four
 gems. Success chance is `65 + Enchanting - required skill`, clamped to 5-95%.
 On failure, the chance to lose one selected gem is
 `75 - (Enchanting - required skill) / 2`, clamped to 10-90%.
+Enchanting shows a progress bar that takes longer with more gems and completes
+faster with higher Enchanting. Repairing also shows a progress bar; more damaged
+or rarer items take longer, while higher Armorer skill and the existing Toughness
+bonus shorten the repair time.
 
 Disenchant is available on enchanted equipment. It consumes that exact item
 instance, then makes independent gem-return rolls for each changed attribute
 or resistance. Each effect returns one to four gem rolls based on its bonus
 size (skill/Movement/ATK Speed bonuses scale by 5, Carry Weight Mod by 10);
 the chance per gem is `35 + Enchanting * 3 / 5`, capped at 95%. A changed weapon
-damage type adds one more salvage roll. Salvage compares the item instance
-against its original template values.
+damage type adds one more salvage roll. Its progress bar takes longer for items
+with more enchanted properties and completes faster with higher Enchanting.
+Disenchanting grants 20 base Enchanting XP plus 5 XP per modified property,
+including a changed weapon damage type.
+Salvage compares the item instance against its original template values.
 
 The optional template-value arguments support this comparison:
 

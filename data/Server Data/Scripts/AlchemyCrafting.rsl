@@ -75,6 +75,39 @@ Function BrewPotion()
 	If SuccessChance < 5 Then SuccessChance = 5
 	If SuccessChance > 95 Then SuccessChance = 95
 
+	BrewTime = 20 + (IngredientCount * 15) + Int((RequiredSkill - AlchemySkill) / 2)
+	If BrewTime < 10 Then BrewTime = 10
+	If BrewTime > 120 Then BrewTime = 120
+	ShowProgressBar = ActorIsHuman(Player)
+	If ShowProgressBar > 0 Then Bar = CreateProgressBar(Player, 100, 180, 40, .4, .8, .2, .04, BrewTime, 0, "Brewing Potion")
+	For Tick = 1 To BrewTime
+		If ShowProgressBar > 0 Then UpdateProgressBar(Player, Bar, Tick)
+		DoEvents(100)
+		If Attribute(Player, "Health") <= 0
+			If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+			Output(Player, "You cannot brew potions when you are dead.", 255, 100, 100)
+			Return
+		EndIf
+	Next
+	If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+
+	SelectionChanged = False
+	If Not ValidSelectedCopies(Player, Position1$, Position2$, Position3$, Position4$) Then SelectionChanged = True
+	If Position1$ <> "" And SelectedItem(Player, Position1$) <> Ingredient1 Then SelectionChanged = True
+	If Position2$ <> "" And SelectedItem(Player, Position2$) <> Ingredient2 Then SelectionChanged = True
+	If Position3$ <> "" And SelectedItem(Player, Position3$) <> Ingredient3 Then SelectionChanged = True
+	If Position4$ <> "" And SelectedItem(Player, Position4$) <> Ingredient4 Then SelectionChanged = True
+	If SelectionChanged
+		Output(Player, "Your ingredient selection changed. Please try again.", 255, 100, 100)
+		Return
+	EndIf
+	If WaterItem <> 0
+		If ItemName(WaterItem) <> "Water" Or IsOwnedItem(Player, WaterItem) = False
+			Output(Player, "The water you started brewing with is no longer available.", 255, 100, 100)
+			Return
+		EndIf
+	EndIf
+
 	If WaterItem <> 0 Then GiveItem(Player, "Water", -1, WaterItem)
 
 	If Rand(1, 100) > SuccessChance

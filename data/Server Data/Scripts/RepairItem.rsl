@@ -4,7 +4,11 @@ Function Main()
 	Player = Actor()
     PlayerArmorerSkill = Attribute(Player, "Armorer")
 	PlayerTGHMod = AbilityBonus(Attribute(Player, "Toughness")) * 5
-    TargetItem = Parameter(1)
+    TargetItem = Int(Parameter(1))
+    If TargetItem = 0 Or ItemName(TargetItem) = ""
+        Output(Player, "The item you selected is no longer available.", 255, 100, 100)
+        Return
+    EndIf
     CurrentItemHealth = ItemHealth(TargetItem)
 
     NameOfItem$ = ItemName(TargetItem)
@@ -26,20 +30,36 @@ Function Main()
 
     Output(Player, "You begin to repair: " + NameOfItem$ + "...", 0, 255, 255)
 
-    ;create progress bar
-	repairTime = (100 - PlayerArmorerSkill) - PlayerTGHMod
-	Bar = CreateProgressBar(Player,200,200,0,.4,.8,.2,.04,repairTime,0,"Repairing " + NameOfItem$)
-	Repeat
-	UpdateProgressBar(Player,bar,i)
-    DoEvents(100)
-    i =  i + 1
-    If(Attribute(Player, "Health") < 0)
-        Output(Player, "You cannot repair items when you are dead",255, 255, 0)
-        DeleteProgressBar(Player,Bar)
-        Return 1
-    EndIf
-	Until i = repairTime
-	DeleteProgressBar(Player,Bar)
+    RepairComplexity = ZZItemRarity(TargetItem) * 10
+    RepairComplexity = RepairComplexity + Int((100 - CurrentItemHealth) / 5)
+	RepairTime = 20 + RepairComplexity + (100 - PlayerArmorerSkill) - PlayerTGHMod
+	If RepairTime < 10 Then RepairTime = 10
+	If RepairTime > 120 Then RepairTime = 120
+	ShowProgressBar = ActorIsHuman(Player)
+	If ShowProgressBar > 0 Then Bar = CreateProgressBar(Player, 200, 200, 0, .4, .8, .2, .04, RepairTime, 0, "Repairing " + NameOfItem$)
+	For Tick = 1 To RepairTime
+		If ShowProgressBar > 0 Then UpdateProgressBar(Player, Bar, Tick)
+		DoEvents(100)
+		If Attribute(Player, "Health") <= 0
+			If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+			Output(Player, "You cannot repair items when you are dead.", 255, 255, 0)
+			Return
+		EndIf
+	Next
+	If ShowProgressBar > 0 Then DeleteProgressBar(Player, Bar)
+
+	If IsOwnedRepairItem(Player, TargetItem) = False Or ItemName(TargetItem) = ""
+		Output(Player, "The item you selected is no longer available.", 255, 100, 100)
+		Return
+	EndIf
+	If HasItem(Player, "Repair Hammer", 1) = 0
+		Output(Player, "You no longer have a repair hammer.", 255, 150, 0)
+		Return
+	EndIf
+	If ItemHealth(TargetItem) <> CurrentItemHealth
+		Output(Player, "The item's condition changed while you were repairing it. Try again.", 255, 150, 0)
+		Return
+	EndIf
 	
     ;Repair Item
     RepairValue = PlayerArmorerSkill + PlayerTGHMod
@@ -64,6 +84,20 @@ Function Main()
 
 	Return
 
+End Function
+
+Function IsOwnedRepairItem(Player, TargetItem)
+	For Position = 1 To 32
+		If ActorBackpack(Player, Position) = TargetItem Then Return True
+	Next
+	If ActorWeapon(Player) = TargetItem Or ActorShield(Player) = TargetItem Or ActorHat(Player) = TargetItem Or ActorChest(Player) = TargetItem Or ActorHands(Player) = TargetItem Or ActorBelt(Player) = TargetItem Or ActorFeet(Player) = TargetItem Or ActorLegs(Player) = TargetItem Then Return True
+	For Position = 1 To 4
+		If ActorRing(Player, Position) = TargetItem Then Return True
+	Next
+	For Position = 1 To 2
+		If ActorAmulet(Player, Position) = TargetItem Then Return True
+	Next
+	Return False
 End Function
 
 Function AbilityBonus(SkillLevel%)
