@@ -45,7 +45,9 @@ to four ingredients. Success is `30% + 2%` per Alchemy point above a recipe's
 required skill, clamped to 5-95%. On failure, one random ingredient can be
 lost; the loss chance is `85% - 2%` per point above the requirement, clamped
 to 5-95%. `/CraftingTest` opens this recipe window and supplies a Berry and
-Mushroom for the basic Healing Potion recipe. Ingredients and gems use the
+Mushroom for the basic Healing Potion recipe. The Water inventory action
+**Brew** opens the same window and consumes that Water when a valid recipe
+attempt is made. Ingredients and gems use the
 registered icons under
 `data/Textures/Items/CraftingMaterials` and `data/Textures/Items/Gems`.
 Maien stocks the alchemy reagents and Jeroh stocks the gems.

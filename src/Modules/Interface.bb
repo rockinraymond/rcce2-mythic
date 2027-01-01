@@ -128,7 +128,7 @@ Global MapVisible
 
 ; Inventory window
 Global WInventory, InventoryVisible = False
-Global LInventoryGold, LInventoryMovement, LInventoryMass, LInventoryLightLoad, LInventoryHeavyLoad, WItemContext = 0, BInventoryDrop, BInventoryDropAll, BInventoryEat, BInventoryEnchant, BInventoryRepair, BInventoryDismantle
+Global LInventoryGold, LInventoryMovement, LInventoryMass, LInventoryLightLoad, LInventoryHeavyLoad, WItemContext = 0, BInventoryDrop, BInventoryDropAll, BInventoryEat, BInventoryBrew, BInventoryEnchant, BInventoryRepair, BInventoryDismantle
 Global WAmount, BAmountOK, TAmount, AmountSlot, AmountVisible
 Global MouseSlotEN, MouseSlotItem.ItemInstance, MouseSlotAmount, MouseSlotSource = -1
 Global ContextItem.ItemInstance, ContextAmount, ContextSource = -1 ;added for item actions

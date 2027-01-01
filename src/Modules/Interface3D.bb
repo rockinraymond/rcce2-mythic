@@ -3200,6 +3200,16 @@ EndIf
 			EnableInventoryBlanks(True)
 		EndIf
 
+	; Inventory brew button clicked
+	ElseIf GY_ButtonHit(BInventoryBrew) > 0
+		If ContextItem <> Null
+			BrewWaterItem(ContextSource)
+			ContextItem = Null : ContextAmount = 0 : ContextSource = -1
+			GY_FreeGadget(WItemContext)
+			WItemContext = 0
+			EnableInventoryBlanks(True)
+		EndIf
+
 	; Inventory enchant button clicked
 	ElseIf GY_ButtonHit(BInventoryEnchant) > 0
 		If ContextItem <> Null
@@ -3433,6 +3443,7 @@ EndIf
 			ContextSource = i
 			NumOfContextButtons = 2
 
+			If ContextItem\Item\Name$ = "Water" Then NumOfContextButtons = NumOfContextButtons + 1
 			If ContextItem\Item\TakesDamage > 0 Then NumOfContextButtons = NumOfContextButtons + 1
 			HasEnchantments = False
 			If ContextItem\Item\ItemType >= I_Weapon And ContextItem\Item\ItemType <= I_Ring
@@ -3450,11 +3461,16 @@ EndIf
 			WItemContext = GY_CreateWindow("", GY_MouseX#, GY_MouseY#, 0.08, NumOfContextButtons * 0.03, false, false, False, CreateTexture(2, 2))
 			WTooltipReturn = WInventory
 			Y# = 0.0
+			BInventoryBrew = 0
 			BInventoryEnchant = 0
 			BInventoryDismantle = 0
 			; Use button
 			BInventoryEat = GY_CreateButton(WItemContext, Y#, 0.0, 1.0, 1.0 / NumOfContextButtons, "Use", False, 255, 255, 255)
 			Y# = Y# + (1.0 / NumOfContextButtons)
+			If ContextItem\Item\Name$ = "Water"
+				BInventoryBrew = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Brew", False, 255, 255, 255)
+				Y# = Y# + (1.0 / NumOfContextButtons)
+			EndIf
 			; Repair button
 			If Me\Inventory\Items[i]\Item\TakesDamage > 0
 				BInventoryRepair = GY_CreateButton(WItemContext, 0.0, Y#, 1.0, 1.0 / NumOfContextButtons, "Repair", False, 255, 255, 255)
@@ -5378,6 +5394,15 @@ Function EnchantItem(SlotIndex, Amount)
 				RCE_Send(Connection, PeerToHost, P_EnchantScript, Pa$, True)
 			EndIf
 		EndIf
+End Function
+
+Function BrewWaterItem(SlotIndex)
+	If Me\Inventory\Items[SlotIndex] <> Null And Me\Attributes\Value[HealthStat] > 0
+		If Me\Inventory\Items[SlotIndex]\Item\Name$ = "Water" And Me\Inventory\Amounts[SlotIndex] > 0
+			Pa$ = RCE_StrFromInt$(SlotIndex, 1)
+			RCE_Send(Connection, PeerToHost, P_BrewScript, Pa$, True)
+		EndIf
+	EndIf
 End Function
 
 Function RepairItem(SlotIndex, Amount)

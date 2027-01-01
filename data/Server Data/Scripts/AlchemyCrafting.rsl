@@ -5,11 +5,13 @@ Function Main()
 End Function
 
 Function OpenAlchemyCrafting()
-	OpenCrafting(Actor(), "AlchemyCrafting", "BrewPotion", 0, "Alchemy", "Brew Potion", "Select ingredients.")
+	WaterItem% = Int(Parameter(1))
+	OpenCrafting(Actor(), "AlchemyCrafting", "BrewPotion", WaterItem, "Alchemy", "Brew Potion", "Select ingredients.")
 End Function
 
 Function BrewPotion()
 	Player = Actor()
+	WaterItem% = Int(Parameter(5))
 	Position1$ = Parameter(1)
 	Position2$ = Parameter(2)
 	Position3$ = Parameter(3)
@@ -22,6 +24,12 @@ Function BrewPotion()
 	If (Position1$ <> "" And Ingredient1 = 0) Or (Position2$ <> "" And Ingredient2 = 0) Or (Position3$ <> "" And Ingredient3 = 0) Or (Position4$ <> "" And Ingredient4 = 0)
 		Output(Player, "One of the selected ingredients is no longer available.", 255, 100, 100)
 		Return
+	EndIf
+	If WaterItem <> 0
+		If ItemName(WaterItem) <> "Water" Or IsOwnedItem(Player, WaterItem) = False
+			Output(Player, "The water you started brewing with is no longer available.", 255, 100, 100)
+			Return
+		EndIf
 	EndIf
 	If Not ValidSelectedCopies(Player, Position1$, Position2$, Position3$, Position4$)
 		Output(Player, "Your ingredient selection changed. Please try again.", 255, 100, 100)
@@ -66,6 +74,8 @@ Function BrewPotion()
 	SuccessChance = 30 + (SkillDifference * 2)
 	If SuccessChance < 5 Then SuccessChance = 5
 	If SuccessChance > 95 Then SuccessChance = 95
+
+	If WaterItem <> 0 Then GiveItem(Player, "Water", -1, WaterItem)
 
 	If Rand(1, 100) > SuccessChance
 		LossChance = 85 - (SkillDifference * 2)
@@ -127,6 +137,13 @@ Function SelectedItem(Player, Position$)
 	BackpackPosition = Int(Position$)
 	If BackpackPosition < 1 Or BackpackPosition > 32 Then Return 0
 	Return ActorBackpack(Player, BackpackPosition)
+End Function
+
+Function IsOwnedItem(Player, TargetItem)
+	For Position = 1 To 32
+		If ActorBackpack(Player, Position) = TargetItem Then Return True
+	Next
+	Return False
 End Function
 
 Function SelectedCopies(Position$, A$, B$, C$, D$)

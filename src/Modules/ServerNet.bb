@@ -1165,6 +1165,19 @@ Function UpdateNetwork()
 					EndIf
 				EndIf
 
+			Case P_BrewScript
+				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
+				If AI <> Null And Len(M\MessageData$) = 1
+					SlotIndex = RCE_IntFromStr(Left$(M\MessageData$, 1))
+					If SlotIndex >= SlotI_Backpack And SlotIndex <= Slots_Inventory
+						If AI\Inventory\Items[SlotIndex] <> Null And AI\Inventory\Amounts[SlotIndex] > 0
+							If AI\Inventory\Items[SlotIndex]\Item\Name$ = "Water"
+								ThreadScript("AlchemyCrafting", "OpenAlchemyCrafting", Handle(AI), 0, Handle(AI\Inventory\Items[SlotIndex]))
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+
 			Case P_Crafting
 				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
 				If AI <> Null
