@@ -23,6 +23,106 @@ Type ActionBarData
 End Type
 Global Accounts.AccountsWindow
 
+Type BankRecord
+	Field Account$, Character$
+	Field Gold
+	Field Items.ItemInstance[49]
+	Field Amounts[49]
+End Type
+Global BankDataLoaded = False
+
+Function FindBankRecord.BankRecord(AccountName$, CharacterName$)
+	For Record.BankRecord = Each BankRecord
+		If Upper$(Record\Account$) = Upper$(AccountName$) And Upper$(Record\Character$) = Upper$(CharacterName$)
+			Return Record
+		EndIf
+	Next
+	Return Null
+End Function
+
+Function LoadBankData()
+	If BankDataLoaded = True Then Return True
+	F = ReadFile("Data\Server Data\Banks.dat")
+	If F <> 0
+		While Eof(F) = False
+			Record.BankRecord = New BankRecord
+			Record\Account$ = ReadString$(F)
+			Record\Character$ = ReadString$(F)
+			Record\Gold = ReadInt(F)
+			For i = 0 To 49
+				Record\Items[i] = ReadItemInstance(F)
+				Record\Amounts[i] = ReadShort(F)
+			Next
+		Wend
+		CloseFile(F)
+	EndIf
+	BankDataLoaded = True
+	Return True
+End Function
+
+Function LoadActorBank(AI.ActorInstance)
+	If AI = Null Then Return False
+	If AI\BankLoaded = True Then Return True
+	A.Account = Object.Account(AI\Account)
+	If A = Null
+		WriteLog(MainLog, "Bank load failed: actor has no account.")
+		Return False
+	EndIf
+	LoadBankData()
+	Record.BankRecord = FindBankRecord(A\User$, AI\Name$)
+	If Record <> Null
+		AI\BankGold = Record\Gold
+		For i = 0 To 49
+			If Record\Items[i] <> Null
+				AI\BankItems[i] = CopyItemInstance(Record\Items[i])
+				AI\BankAmounts[i] = Record\Amounts[i]
+			EndIf
+		Next
+	EndIf
+	AI\BankLoaded = True
+	Return True
+End Function
+
+Function SaveActorBank(AI.ActorInstance)
+	If AI = Null Then Return False
+	If AI\BankLoaded = False Then Return False
+	A.Account = Object.Account(AI\Account)
+	If A = Null
+		WriteLog(MainLog, "Bank save failed: actor has no account.")
+		Return False
+	EndIf
+	LoadBankData()
+	Record.BankRecord = FindBankRecord(A\User$, AI\Name$)
+	If Record = Null
+		Record.BankRecord = New BankRecord
+		Record\Account$ = A\User$
+		Record\Character$ = AI\Name$
+	EndIf
+	Record\Gold = AI\BankGold
+	For i = 0 To 49
+		If Record\Items[i] <> Null Then FreeItemInstance(Record\Items[i])
+		Record\Items[i] = Null
+		Record\Amounts[i] = AI\BankAmounts[i]
+		If AI\BankItems[i] <> Null Then Record\Items[i] = CopyItemInstance(AI\BankItems[i])
+	Next
+	F = WriteFile("Data\Server Data\Banks.dat")
+	If F = 0
+		WriteLog(MainLog, "Bank save failed: could not write Data\Server Data\Banks.dat.")
+		Return False
+	EndIf
+	For Record.BankRecord = Each BankRecord
+		WriteString F, Record\Account$
+		WriteString F, Record\Character$
+		WriteInt F, Record\Gold
+		For i = 0 To 49
+			WriteItemInstance(F, Record\Items[i])
+			WriteShort F, Record\Amounts[i]
+		Next
+	Next
+	CloseFile(F)
+	Return True
+End Function
+
 Function FindAccountByListID.Account(ListID)
 
 	If ListID < 0 Then Return Null

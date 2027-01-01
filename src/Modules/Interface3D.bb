@@ -2924,13 +2924,52 @@ EndIf
 		EndIf
 	EndIf
 
+	If TradeMoneyVisible = True
+		If GY_ButtonHit(BTradeMoneyOK) Or GY_TextFieldHit(TTradeMoney)
+			TradeCost = Int(GY_TextFieldText$(TTradeMoney))
+			If TradeCost < 0 And TradeCost < 0 - Me\Gold Then TradeCost = 0
+			TradeMoneyVisible = False
+			GY_GadgetAlpha(WTradeMoney, 0.0, True)
+			GY_ActivateWindow(WTrading)
+			GY_UpdateLabel(LTradingCost, LanguageString$(LS_Cost) + " " + Money$(TradeCost))
+		ElseIf GY_WindowClosed(WTradeMoney) Or EscapeHit = True
+			EscapeHit = False
+			TradeMoneyVisible = False
+			GY_GadgetAlpha(WTradeMoney, 0.0, True)
+			GY_ActivateWindow(WTrading)
+		EndIf
+	EndIf
+
 	; Ok button clicked on amount dialog or enter hit in text field
 	If GY_ButtonHit(BAmountOK) Or GY_TextFieldHit(TAmount)
 		AmountVisible = False
 		GY_GadgetAlpha(WAmount, 0.0, True)
-		Amount = GY_TextFieldText$(TAmount)
-		If Amount < 1 Then Amount = 1
-		If AmountSlot < 1000
+		If BankAmountMode > 0
+			Amount = Int(GY_TextFieldText$(TAmount))
+			If BankAmountMode = 1 And BankAmountSourceSlot >= SlotI_Backpack And BankAmountSourceSlot <= Slots_Inventory
+				If Me\Inventory\Items[BankAmountSourceSlot] <> Null And Amount > Me\Inventory\Amounts[BankAmountSourceSlot] Then Amount = Me\Inventory\Amounts[BankAmountSourceSlot]
+			ElseIf BankAmountMode = 2 And BankAmountSourceSlot >= 0 And BankAmountSourceSlot <= 49
+				If Me\BankItems[BankAmountSourceSlot] <> Null And Amount > Me\BankAmounts[BankAmountSourceSlot] Then Amount = Me\BankAmounts[BankAmountSourceSlot]
+			EndIf
+			If Amount > 0
+				If BankAmountMode = 1 Or BankAmountMode = 2
+					BankTransferSourceType = BankAmountMode
+					BankTransferSourceSlot = BankAmountSourceSlot
+					BankTransferAmount = Amount
+				ElseIf BankAmountMode = 3
+					If Amount > Me\Gold Then Amount = Me\Gold
+					If Amount > 0 Then RCE_Send(Connection, PeerToHost, P_Bank, "MD" + RCE_StrFromInt$(Amount, 4), True)
+				ElseIf BankAmountMode = 4
+					If Amount > Me\BankGold Then Amount = Me\BankGold
+					If Amount > 0 Then RCE_Send(Connection, PeerToHost, P_Bank, "MW" + RCE_StrFromInt$(Amount, 4), True)
+				EndIf
+			EndIf
+			BankAmountMode = 0
+			GY_ActivateWindow(WBank)
+		Else
+			Amount = GY_TextFieldText$(TAmount)
+			If Amount < 1 Then Amount = 1
+			If AmountSlot < 1000
 			GY_Modal = False
 			GY_ActivateWindow(WInventory)
 			ShowEntity MouseSlotEN
@@ -2953,24 +2992,28 @@ EndIf
 				EndIf
 			EndIf
 			EnableInventoryBlanks()
-		Else
-			GY_ActivateWindow(WTrading)
-			If AmountSlot < 2000
-				If Amount > TradeAmounts(AmountSlot - 1000) Then Amount = TradeAmounts(AmountSlot - 1000)
-				TradeAmountsHis(AmountSlot - 1000) = Amount
 			Else
-				If Amount > Me\Inventory\Amounts[(AmountSlot - 2000) + SlotI_Backpack] Then Amount = Me\Inventory\Amounts[(AmountSlot - 2000) + SlotI_Backpack]
-				TradeAmountsMine(AmountSlot - 2000) = Amount
-				If TradeType = 2 Then RCE_Send(Connection, PeerToHost, P_UpdateTrading, RCE_StrFromInt$(AmountSlot - 2000, 1) + RCE_StrFromInt$(Amount, 2), True)
+				GY_ActivateWindow(WTrading)
+				If AmountSlot < 2000
+					If Amount > TradeAmounts(AmountSlot - 1000) Then Amount = TradeAmounts(AmountSlot - 1000)
+					TradeAmountsHis(AmountSlot - 1000) = Amount
+				Else
+					If Amount > Me\Inventory\Amounts[(AmountSlot - 2000) + SlotI_Backpack] Then Amount = Me\Inventory\Amounts[(AmountSlot - 2000) + SlotI_Backpack]
+					TradeAmountsMine(AmountSlot - 2000) = Amount
+					If TradeType = 2 Then RCE_Send(Connection, PeerToHost, P_UpdateTrading, RCE_StrFromInt$(AmountSlot - 2000, 1) + RCE_StrFromInt$(Amount, 2), True)
+				EndIf
+				UpdateTrading()
 			EndIf
-			UpdateTrading()
 		EndIf
 	; Close button clicked on amount dialog
 	ElseIf GY_WindowClosed(WAmount) Or (AmountVisible = True And EscapeHit = True)
 		EscapeHit = False
 		AmountVisible = False
 		GY_GadgetAlpha(WAmount, 0.0, True)
-		If AmountSlot < 1000
+		If BankAmountMode > 0
+			BankAmountMode = 0
+			GY_ActivateWindow(WBank)
+		ElseIf AmountSlot < 1000
 			GY_Modal = False
 			GY_ActivateWindow(WInventory)
 			GY_SetButtonState(BSlots(AmountSlot), False)
@@ -2983,6 +3026,81 @@ EndIf
 		EndIf
 	EndIf
 
+	; Bank window interactions
+	If BankVisible = True
+		If GY_WindowClosed(WBank) Or EscapeHit = True
+			EscapeHit = False
+			BankVisible = False
+			BankTransferSourceType = 0
+			GY_Modal = False
+			GY_GadgetAlpha(WBank, 0.0, True)
+			RCE_Send(Connection, PeerToHost, P_Bank, "C", True)
+		ElseIf AmountVisible = False
+			If GY_ButtonHit(BBankDepositMoney)
+				BankAmountMode = 3
+				GY_GadgetAlpha(WAmount, 1.0, True)
+				GY_ActivateWindow(WAmount)
+				GY_UpdateTextField(TAmount, 0)
+				GY_ActivateTextField(TAmount)
+				AmountVisible = True
+			ElseIf GY_ButtonHit(BBankWithdrawMoney)
+				BankAmountMode = 4
+				GY_GadgetAlpha(WAmount, 1.0, True)
+				GY_ActivateWindow(WAmount)
+				GY_UpdateTextField(TAmount, 0)
+				GY_ActivateTextField(TAmount)
+				AmountVisible = True
+			EndIf
+			For i = 0 To 49
+				If GY_ButtonHit(BSlotsBank(i)) > 0
+					If BankTransferSourceType = 1
+						Pa$ = "D" + RCE_StrFromInt$(BankTransferSourceSlot, 1) + RCE_StrFromInt$(i, 1) + RCE_StrFromInt$(BankTransferAmount, 2)
+						RCE_Send(Connection, PeerToHost, P_Bank, Pa$, True)
+						BankTransferSourceType = 0
+					ElseIf BankTransferSourceType = 0 And Me\BankItems[i] <> Null
+						If Me\BankAmounts[i] <= 1
+							BankTransferSourceType = 2
+							BankTransferSourceSlot = i
+							BankTransferAmount = 1
+						Else
+							BankAmountMode = 2
+							BankAmountSourceSlot = i
+							GY_GadgetAlpha(WAmount, 1.0, True)
+							GY_ActivateWindow(WAmount)
+							GY_UpdateTextField(TAmount, Me\BankAmounts[i])
+							GY_ActivateTextField(TAmount)
+							AmountVisible = True
+						EndIf
+					EndIf
+				EndIf
+			Next
+			For i = 0 To 31
+				If GY_ButtonHit(BSlotsBankPlayer(i)) > 0
+					InventorySlot = i + SlotI_Backpack
+					If BankTransferSourceType = 2
+						Pa$ = "W" + RCE_StrFromInt$(BankTransferSourceSlot, 1) + RCE_StrFromInt$(InventorySlot, 1) + RCE_StrFromInt$(BankTransferAmount, 2)
+						RCE_Send(Connection, PeerToHost, P_Bank, Pa$, True)
+						BankTransferSourceType = 0
+					ElseIf BankTransferSourceType = 0 And Me\Inventory\Items[InventorySlot] <> Null
+						If Me\Inventory\Amounts[InventorySlot] <= 1
+							BankTransferSourceType = 1
+							BankTransferSourceSlot = InventorySlot
+							BankTransferAmount = 1
+						Else
+							BankAmountMode = 1
+							BankAmountSourceSlot = InventorySlot
+							GY_GadgetAlpha(WAmount, 1.0, True)
+							GY_ActivateWindow(WAmount)
+							GY_UpdateTextField(TAmount, Me\Inventory\Amounts[InventorySlot])
+							GY_ActivateTextField(TAmount)
+							AmountVisible = True
+						EndIf
+					EndIf
+				EndIf
+			Next
+		EndIf
+	EndIf
+
 	; Trading window
 	If GY_WindowClosed(WTrading) Or GY_ButtonHit(BTradingCancel) Or (TradingVisible = True And EscapeHit = True)
 		EscapeHit = False
@@ -2991,12 +3109,12 @@ EndIf
 		TradingVisible = False
 		RCE_Send(Connection, PeerToHost, P_OpenTrading, "", True)
 	EndIf
-	If GY_ButtonHit(BCostUp)
-		TradeCost = TradeCost + 1
-		GY_UpdateLabel(LTradingCost, LanguageString$(LS_Cost) + " " + Money$(TradeCost))
-	ElseIf GY_ButtonHit(BCostDown)
-		TradeCost = TradeCost - 1
-		GY_UpdateLabel(LTradingCost, LanguageString$(LS_Cost) + " " + Money$(TradeCost))
+	If GY_ButtonHit(BSetTradeCost)
+		TradeMoneyVisible = True
+		GY_GadgetAlpha(WTradeMoney, 1.0, True)
+		GY_ActivateWindow(WTradeMoney)
+		GY_UpdateTextField(TTradeMoney, TradeCost)
+		GY_ActivateTextField(TTradeMoney)
 	EndIf
 	If GY_ButtonHit(BTradingOK)
 		; Player -> NPC trading and player -> scenery trading
@@ -4553,7 +4671,11 @@ Function CreateInterface()
 	WAmount = GY_CreateWindow(LanguageString$(LS_ChooseAmount), 0.35, 0.4, 0.4, 0.1, True, True, False)
 	GY_CreateLabel(WAmount, 0.05, 0.05, LanguageString$(LS_ChooseAmountDetail))
 	BAmountOK = GY_CreateButton(WAmount, 0.8, 0.55, 0.15, 0.38, "OK")
-	TAmount = GY_CreateTextField(WAmount, 0.05, 0.55, 0.7, 2, 5)
+	TAmount = GY_CreateTextField(WAmount, 0.05, 0.55, 0.7, 2, 9)
+	WTradeMoney = GY_CreateWindow("Trade money", 0.35, 0.4, 0.4, 0.15, True, True, False)
+	GY_CreateLabel(WTradeMoney, 0.05, 0.05, "Enter a signed amount to give or receive")
+	TTradeMoney = GY_CreateTextField(WTradeMoney, 0.05, 0.4, 0.65, 0, 9)
+	BTradeMoneyOK = GY_CreateButton(WTradeMoney, 0.75, 0.7, 0.2, 0.2, "OK")
 
 	; Party window
 	WParty = GY_CreateWindow(LanguageString$(LS_Party), 0.29, 0.15, 0.32, 0.5, True, True, False, LoadTexture("Data\Textures\GUI\PartyBG.png"))
@@ -4874,12 +4996,30 @@ Function CreateInterface()
 		Next
 	EndIf
 
+	; Bank
+	WBank = GY_CreateWindow("Bank", 0.05, 0.05, 0.7, 0.7, True, True, False)
+	GY_CreateLabel(WBank, 0.04, 0.04, "Bank")
+	GY_CreateLabel(WBank, 0.53, 0.04, "Backpack")
+	LBankGold = GY_CreateLabel(WBank, 0.04, 0.83, "Bank money: 00000000000000000000000000000000000000000000000000")
+	LBankPlayerGold = GY_CreateLabel(WBank, 0.53, 0.83, "Carried money: 00000000000000000000000000000000000000000000000000")
+	BBankDepositMoney = GY_CreateButton(WBank, 0.04, 0.89, 0.2, 0.06, "Deposit money")
+	BBankWithdrawMoney = GY_CreateButton(WBank, 0.27, 0.89, 0.2, 0.06, "Withdraw money")
+	For i = 0 To 49
+		X# = 0.04 + (Float#(i Mod 5) * 0.078)
+		Y# = 0.12 + (Float#(i / 5) * 0.068)
+		BSlotsBank(i) = GY_CreateButton(WBank, X#, Y#, 0.066, 0.058, "", True, 0, 0, 0, Tex)
+	Next
+	For i = 0 To 31
+		X# = 0.53 + (Float#(i Mod 4) * 0.08)
+		Y# = 0.12 + (Float#(i / 4) * 0.082)
+		BSlotsBankPlayer(i) = GY_CreateButton(WBank, X#, Y#, 0.067, 0.07, "", True, 0, 0, 0, Tex)
+	Next
+
 	; Trading
 	WTrading = GY_CreateWindow("Trading", 0.1, 0.2, 0.8, 0.6, True, True, False, LoadTexture("Data\Textures\GUI\TradeBG.png"))
 	LTradingGold = GY_CreateLabel(WTrading, 0.02, 0.81, LanguageString$(LS_Money) + " 00000000000000000000000000000000000000000000000000000000")
 	LTradingCost = GY_CreateLabel(WTrading, 0.02, 0.87, LanguageString$(LS_Cost) + " 00000000000000000000000000000000000000000000000000000000")
-	BCostUp = GY_CreateButton(WTrading, 0.02, 0.93, 0.2, 0.045, LanguageString$(LS_IncreaseCost))
-	BCostDown = GY_CreateButton(WTrading, 0.25, 0.93, 0.2, 0.045, LanguageString$(LS_DecreaseCost))
+	BSetTradeCost = GY_CreateButton(WTrading, 0.02, 0.93, 0.43, 0.045, "Set money amount")
 	BTradingOK = GY_CreateButton(WTrading, 0.88, 0.93, 0.1, 0.045, LanguageString$(LS_Accept))
 	BTradingCancel = GY_CreateButton(WTrading, 0.75, 0.93, 0.1, 0.045, LanguageString$(LS_Cancel))
 	X# = 0.02 : Y# = 0.05
@@ -4895,7 +5035,9 @@ Function CreateInterface()
 	GY_GadgetAlpha(WQuestLog, 0.0, True)
 	GY_GadgetAlpha(WParty, 0.0, True)
 	GY_GadgetAlpha(WInventory, 0.0, True)
+	GY_GadgetAlpha(WBank, 0.0, True)
 	GY_GadgetAlpha(WAmount, 0.0, True)
+	GY_GadgetAlpha(WTradeMoney, 0.0, True)
 	GY_GadgetAlpha(WSpells, 0.0, True)
 	GY_GadgetAlpha(WSpellRemove, 0.0, True)
 	GY_GadgetAlpha(WTrading, 0.0, True)
@@ -5625,8 +5767,7 @@ Function FreeInterface()
 	GY_FreeGadget(WTrading); = GY_CreateWindow("Trading", 0.1, 0.2, 0.8, 0.6, True, True, False, LoadTexture("Data\Textures\GUI\TradeBG.png"))
 	;GY_FreeGadget(LTradingGold); = GY_CreateLabel(WTrading, 0.02, 0.81, LanguageString$(LS_Money) + " 00000000000000000000000000000000000000000000000000000000")
 	;GY_FreeGadget(LTradingCost); = GY_CreateLabel(WTrading, 0.02, 0.87, LanguageString$(LS_Cost) + " 00000000000000000000000000000000000000000000000000000000")
-	;GY_FreeGadget(BCostUp); = GY_CreateButton(WTrading, 0.02, 0.93, 0.2, 0.045, LanguageString$(LS_IncreaseCost))
-	;GY_FreeGadget(BCostDown); = GY_CreateButton(WTrading, 0.25, 0.93, 0.2, 0.045, LanguageString$(LS_DecreaseCost))
+	; Trade money is entered in the dedicated dialog created with the main interface.
 	;GY_FreeGadget(BTradingOK); = GY_CreateButton(WTrading, 0.88, 0.93, 0.1, 0.045, LanguageString$(LS_Accept))
 	;GY_FreeGadget(BTradingCancel); = GY_CreateButton(WTrading, 0.75, 0.93, 0.1, 0.045, LanguageString$(LS_Cancel))
 	;For i = 0 To 31

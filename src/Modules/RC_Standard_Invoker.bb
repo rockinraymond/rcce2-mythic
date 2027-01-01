@@ -258,6 +258,7 @@ Function BVM_InitStringConst_BVM_MAIN_CMD_SET_DEF_$()
 	s = s + "Function SENDUDPMSG<BVM_SENDUDPMSG>(Param1%, Param2%, Param3%)"+Chr(10)
 	s = s + "Function RECVUDPMSG<BVM_RECVUDPMSG>$(Param1%)"+Chr(10)
 	s = s + "Function UDPSTREAMIP<BVM_UDPSTREAMIP>%(Param1%)"+Chr(10)
+	s = s + "Function OPENBANK<BVM_OPENBANK>(PARAM1%)"+Chr(10)
 	s = s + "Function UDPSTREAMPORT<BVM_UDPSTREAMPORT>%(Param1%)"+Chr(10)
 	s = s + "Function UDPMSGIP<BVM_UDPMSGIP>%(Param1%)"+Chr(10)
 	s = s + "Function UDPMSGPORT<BVM_UDPMSGPORT>%(Param1%)"+Chr(10)
@@ -470,6 +471,12 @@ Function BVM_Invoke%(withTimeOut% = 0)
 		Else
 			ret% = BVM_Run()
 		End If
+		; OPENBANK sorts before OPENCRAFTING, so keep existing dispatch IDs aligned.
+		If ret% = 440 Then
+			iparam0% = BVM_PopInt()
+			BVM_OPENBANK(iparam0%)
+		Else
+			If ret% > 440 Then ret% = ret% - 1
 		Select ret%
 			Case 0
 				BVM_FlushDebugLog()
@@ -1769,6 +1776,7 @@ Function BVM_Invoke%(withTimeOut% = 0)
 				BVM_ReportDebugError(BVM_GetLastErrorMsg())
 				Return 0
 		End Select
+		EndIf
 	Forever
 End Function
 

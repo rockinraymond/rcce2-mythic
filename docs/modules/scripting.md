@@ -1,5 +1,16 @@
 <!-- body { color:black background-color:white } a:link{ color:#0070FF } a:visited{ color:#0070FF } --> RealmCrafter: Community Edition Documentation
 
+## OpenBank
+
+`OpenBank(actor)` opens the connected player's Bank window from a server
+script. The Bank has 50 item slots and a separate money balance; players can
+move backpack items between the two inventories and deposit or withdraw a
+chosen money amount. The window is opened only by calling this command.
+
+```blitzbasic
+OpenBank(Actor())
+```
+
 ## OpenCrafting
 
 `OpenCrafting(actor, scriptName, functionName = "Main", contextItemHandle = 0,

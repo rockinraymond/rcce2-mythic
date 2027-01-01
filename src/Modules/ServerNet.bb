@@ -1460,6 +1460,137 @@ Function UpdateNetwork()
 						EndIf
 				End Select
 
+			; Bank inventory and bank balance
+			Case P_Bank
+				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
+				If AI <> Null
+					If Left$(M\MessageData$, 1) = "C"
+						AI\BankOpen = False
+					ElseIf AI\BankOpen = True And AI\BankLoaded = True
+						Select Left$(M\MessageData$, 1)
+							; Deposit an item from the backpack into the bank
+							Case "D"
+								If Len(M\MessageData$) = 5
+									InventorySlot = RCE_IntFromStr(Mid$(M\MessageData$, 2, 1))
+									BankSlot = RCE_IntFromStr(Mid$(M\MessageData$, 3, 1))
+									Amount = RCE_IntFromStr(Mid$(M\MessageData$, 4, 2))
+									If InventorySlot >= SlotI_Backpack And InventorySlot <= Slots_Inventory And BankSlot >= 0 And BankSlot <= 49 And Amount > 0 And Amount <= 32767
+										If AI\Inventory\Items[InventorySlot] <> Null And Amount <= AI\Inventory\Amounts[InventorySlot]
+											If ActorHasSlot(AI, InventorySlot, AI\Inventory\Items[InventorySlot]\Item)
+											CanDeposit = False
+											If AI\BankItems[BankSlot] = Null
+												CanDeposit = True
+											ElseIf AI\BankItems[BankSlot]\Item\Stackable = True And ItemInstancesIdentical(AI\Inventory\Items[InventorySlot], AI\BankItems[BankSlot])
+												If AI\BankAmounts[BankSlot] <= 32767 - Amount Then CanDeposit = True
+											EndIf
+											If CanDeposit
+												If AI\BankItems[BankSlot] = Null
+													If Amount = AI\Inventory\Amounts[InventorySlot]
+														AI\BankItems[BankSlot] = AI\Inventory\Items[InventorySlot]
+														AI\Inventory\Items[InventorySlot] = Null
+														AI\Inventory\Amounts[InventorySlot] = 0
+													Else
+														AI\BankItems[BankSlot] = CopyItemInstance(AI\Inventory\Items[InventorySlot])
+														AI\Inventory\Amounts[InventorySlot] = AI\Inventory\Amounts[InventorySlot] - Amount
+													EndIf
+													AI\BankAmounts[BankSlot] = Amount
+												Else
+													AI\BankAmounts[BankSlot] = AI\BankAmounts[BankSlot] + Amount
+													AI\Inventory\Amounts[InventorySlot] = AI\Inventory\Amounts[InventorySlot] - Amount
+												EndIf
+												If AI\Inventory\Amounts[InventorySlot] <= 0
+													AI\Inventory\Amounts[InventorySlot] = 0
+													If AI\Inventory\Items[InventorySlot] <> Null Then FreeItemInstance(AI\Inventory\Items[InventorySlot])
+												EndIf
+												SaveActorBank(AI)
+												Pa$ = "I" + RCE_StrFromInt$(BankSlot, 1) + RCE_StrFromInt$(AI\BankAmounts[BankSlot], 2) + ItemInstanceToString$(AI\BankItems[BankSlot])
+												RCE_Send(Host, AI\RNID, P_Bank, Pa$, True)
+												Pa$ = "P" + RCE_StrFromInt$(InventorySlot, 1) + RCE_StrFromInt$(AI\Inventory\Amounts[InventorySlot], 2)
+												Pa$ = Pa$ + ItemInstanceToString$(AI\Inventory\Items[InventorySlot])
+												RCE_Send(Host, AI\RNID, P_Bank, Pa$, True)
+											EndIf
+											EndIf
+										EndIf
+									EndIf
+								EndIf
+							; Withdraw an item from the bank into the backpack
+							Case "W"
+								If Len(M\MessageData$) = 5
+									BankSlot = RCE_IntFromStr(Mid$(M\MessageData$, 2, 1))
+									InventorySlot = RCE_IntFromStr(Mid$(M\MessageData$, 3, 1))
+									Amount = RCE_IntFromStr(Mid$(M\MessageData$, 4, 2))
+									If BankSlot >= 0 And BankSlot <= 49 And InventorySlot >= SlotI_Backpack And InventorySlot <= Slots_Inventory And Amount > 0 And Amount <= 32767
+										If AI\BankItems[BankSlot] <> Null And Amount <= AI\BankAmounts[BankSlot]
+											If ActorHasSlot(AI, InventorySlot, AI\BankItems[BankSlot]\Item)
+											CanWithdraw = False
+											If AI\Inventory\Items[InventorySlot] = Null
+												CanWithdraw = True
+											ElseIf AI\Inventory\Items[InventorySlot]\Item\Stackable = True And ItemInstancesIdentical(AI\BankItems[BankSlot], AI\Inventory\Items[InventorySlot])
+												If AI\Inventory\Amounts[InventorySlot] <= 32767 - Amount Then CanWithdraw = True
+											EndIf
+											If CanWithdraw
+												If AI\Inventory\Items[InventorySlot] = Null
+													If Amount = AI\BankAmounts[BankSlot]
+														AI\Inventory\Items[InventorySlot] = AI\BankItems[BankSlot]
+														AI\BankItems[BankSlot] = Null
+														AI\BankAmounts[BankSlot] = 0
+													Else
+														AI\Inventory\Items[InventorySlot] = CopyItemInstance(AI\BankItems[BankSlot])
+														AI\BankAmounts[BankSlot] = AI\BankAmounts[BankSlot] - Amount
+													EndIf
+													AI\Inventory\Amounts[InventorySlot] = Amount
+												Else
+													AI\Inventory\Amounts[InventorySlot] = AI\Inventory\Amounts[InventorySlot] + Amount
+													AI\BankAmounts[BankSlot] = AI\BankAmounts[BankSlot] - Amount
+												EndIf
+												If AI\BankAmounts[BankSlot] <= 0
+													AI\BankAmounts[BankSlot] = 0
+													If AI\BankItems[BankSlot] <> Null Then FreeItemInstance(AI\BankItems[BankSlot])
+												EndIf
+												SaveActorBank(AI)
+												Pa$ = "I" + RCE_StrFromInt$(BankSlot, 1) + RCE_StrFromInt$(AI\BankAmounts[BankSlot], 2)
+												Pa$ = Pa$ + ItemInstanceToString$(AI\BankItems[BankSlot])
+												RCE_Send(Host, AI\RNID, P_Bank, Pa$, True)
+												Pa$ = "P" + RCE_StrFromInt$(InventorySlot, 1) + RCE_StrFromInt$(AI\Inventory\Amounts[InventorySlot], 2)
+												Pa$ = Pa$ + ItemInstanceToString$(AI\Inventory\Items[InventorySlot])
+												RCE_Send(Host, AI\RNID, P_Bank, Pa$, True)
+											EndIf
+											EndIf
+										EndIf
+									EndIf
+								EndIf
+							; Deposit or withdraw money
+							Case "M"
+								If Len(M\MessageData$) = 6
+									Direction$ = Mid$(M\MessageData$, 2, 1)
+									Amount = RCE_IntFromStr(Mid$(M\MessageData$, 3, 4))
+									If Amount > 0
+										If Direction$ = "D" And Amount <= AI\Gold And AI\BankGold <= 2147483647 - Amount
+											AI\Gold = AI\Gold - Amount
+											AI\BankGold = AI\BankGold + Amount
+										ElseIf Direction$ = "W" And Amount <= AI\BankGold And AI\Gold <= 2147483647 - Amount
+											AI\BankGold = AI\BankGold - Amount
+											AI\Gold = AI\Gold + Amount
+										Else
+											Amount = 0
+										EndIf
+										If Amount > 0
+											SaveActorBank(AI)
+											Pa$ = "G" + RCE_StrFromInt$(AI\BankGold, 4)
+											RCE_Send(Host, AI\RNID, P_Bank, Pa$, True)
+											If Direction$ = "D"
+												Pa$ = "D" + RCE_StrFromInt$(Amount, 4)
+											Else
+												Pa$ = "U" + RCE_StrFromInt$(Amount, 4)
+											EndIf
+											RCE_Send(Host, AI\RNID, P_GoldChange, Pa$, True)
+										EndIf
+									EndIf
+								EndIf
+						End Select
+					EndIf
+				EndIf
+
 			; Player dismounted
 			Case P_Dismount
 				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
@@ -1607,6 +1738,7 @@ Function UpdateNetwork()
 					EndIf
 					AI\RuntimeID = -1
 					AI\IsTrading = 0
+					AI\BankOpen = False
 					For II.ItemInstance = Each ItemInstance
 						If II\AssignTo = AI And II\Assignment > 0 Then FreeItemInstance(II)
 					Next
@@ -1682,6 +1814,7 @@ Function UpdateNetwork()
 								; Set his status to in game and put him in his area
 								SetLoginStatus(A, Number)
 								A\Character[Number]\RNID = M\FromID
+								A\Character[Number]\BankOpen = False
 								AssignRuntimeID(A\Character[Number])
 								Ar.Area = FindArea(A\Character[Number]\Area$)
 								SetArea(A\Character[Number], Ar, 0, -1, -1, A\Character[Number]\X#, A\Character[Number]\Y#, A\Character[Number]\Z#)

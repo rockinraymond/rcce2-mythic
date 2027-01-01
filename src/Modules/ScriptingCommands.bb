@@ -2627,6 +2627,32 @@ Function BVM_OPENTRADING(Param1%, Param2%)
 	EndIf
 End Function
 
+Function BVM_OPENBANK(Param1%)
+	Actor.ActorInstance = Object.ActorInstance(Param1%)
+	If Actor = Null
+		WriteLog(MainLog, "OpenBank failed: invalid actor.")
+		Return
+	EndIf
+	If Actor\RNID <= 0
+		WriteLog(MainLog, "OpenBank failed: actor is not a connected player.")
+		Return
+	EndIf
+	If Actor\IsTrading <> 0
+		WriteLog(MainLog, "OpenBank failed: actor is currently trading.")
+		Return
+	EndIf
+	If LoadActorBank(Actor) = False Then Return
+	Actor\BankOpen = True
+	RCE_Send(Host, Actor\RNID, P_Bank, "O" + RCE_StrFromInt$(Actor\BankGold, 4), True)
+	For i = 0 To 49
+		If Actor\BankItems[i] <> Null
+			Pa$ = "I" + RCE_StrFromInt$(i, 1) + RCE_StrFromInt$(Actor\BankAmounts[i], 2)
+			Pa$ = Pa$ + ItemInstanceToString$(Actor\BankItems[i])
+			RCE_Send(Host, Actor\RNID, P_Bank, Pa$, True)
+		EndIf
+	Next
+End Function
+
 Function BVM_SETACTORGLOBAL(Param1%, Param2%, Param3$)
 	Actor.ActorInstance = Object.ActorInstance(Param1%)
 	If Actor <> Null

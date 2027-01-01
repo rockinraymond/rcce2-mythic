@@ -95,6 +95,11 @@ Type ActorInstance
 	Field Script$                   ; Script which executes when character is selected (for traders mainly)
 	Field DeathScript$              ; Script which executes when actor is killed (NPCs only)
 	Field Inventory.Inventory       ; The actor's inventory slots!
+	Field BankItems.ItemInstance[49]
+	Field BankAmounts[49]
+	Field BankGold
+	Field BankLoaded
+	Field BankOpen
 	Field Leader.ActorInstance      ; For slaves, pets, etc.
 	Field NumberOfSlaves            ; Whether this actor owns any slaves (to speed up saving actor instances)
 	Field Reputation
@@ -465,6 +470,9 @@ Function FreeActorInstance(A.ActorInstance)
 	If A\RuntimeID > -1
 		If RuntimeIDList(A\RuntimeID) = A Then RuntimeIDList(A\RuntimeID) = Null
 	EndIf
+	For i = 0 To 49
+		If A\BankItems[i] <> Null Then FreeItemInstance(A\BankItems[i])
+	Next
 	If A\Leader <> Null Then A\Leader\NumberOfSlaves = A\Leader\NumberOfSlaves - 1
 	Delete(A)
 

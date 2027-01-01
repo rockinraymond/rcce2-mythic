@@ -133,6 +133,10 @@ Global WAmount, BAmountOK, TAmount, AmountSlot, AmountVisible
 Global MouseSlotEN, MouseSlotItem.ItemInstance, MouseSlotAmount, MouseSlotSource = -1
 Global ContextItem.ItemInstance, ContextAmount, ContextSource = -1 ;added for item actions
 Dim BSlots(Slots_Inventory)
+Global WBank, BankVisible = False, LBankGold, LBankPlayerGold, BBankDepositMoney, BBankWithdrawMoney
+Global BankAmountMode, BankAmountSourceSlot, BankTransferSourceType, BankTransferSourceSlot, BankTransferAmount
+Dim BSlotsBank(49)
+Dim BSlotsBankPlayer(31)
 Dim ToolTipDamageTypeRGB(2)
 Global WItemWindow, ItemWindowFromInventory ; Image Item Window
 
@@ -140,7 +144,8 @@ Global WItemWindow, ItemWindowFromInventory ; Image Item Window
 Global WTrading, TradingVisible = False
 Global LTradingGold, LTradingCost, BTradingOK, BTradingCancel
 Global TradeType ; 1 for player -> NPC, 2 for player -> player, 3 for player -> scenery
-Global BCostUp, BCostDown, TradeCost ; Player -> player only
+Global BSetTradeCost, TradeCost
+Global WTradeMoney, TTradeMoney, BTradeMoneyOK, TradeMoneyVisible
 Dim BSlotsMine(31)
 Dim BSlotsHis(31)
 Dim TradeAmountsMine(31)

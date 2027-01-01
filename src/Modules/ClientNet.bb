@@ -580,6 +580,8 @@ Function UpdateNetwork()
 			Case P_CloseTrading
 				If TradingVisible = True
 					GY_GadgetAlpha(WTrading, 0.0, True)
+					GY_GadgetAlpha(WTradeMoney, 0.0, True)
+					TradeMoneyVisible = False
 					GY_Modal = False
 					TradingVisible = False
 				EndIf
@@ -643,8 +645,7 @@ Function UpdateNetwork()
 							Else
 								TradeType = 1
 							EndIf
-							GY_GadgetAlpha(BCostUp, 0.0)
-							GY_GadgetAlpha(BCostDown, 0.0)
+							GY_GadgetAlpha(BSetTradeCost, 0.0)
 							Offset = 2
 							Num = 0
 							LockTextures()
@@ -928,6 +929,7 @@ Function UpdateNetwork()
 				Me\Gold = Me\Gold + Amount
 				If Me\Gold < 0 Then Me\Gold = 0
 				If InventoryVisible = True Then GY_UpdateLabel(LInventoryGold, Money$(Me\Gold))
+				If BankVisible = True Then GY_UpdateLabel(LBankPlayerGold, "Carried money: " + Money$(Me\Gold))
 
 			; Quest log update
 			Case P_QuestLog
@@ -1568,6 +1570,123 @@ Function UpdateNetwork()
 							FreeItemInstance(II)
 							RCE_Send(Connection, PeerToHost, P_InventoryUpdate, "GN" + Mid$(M\MessageData$, 2, 4), True)
 						EndIf
+				End Select
+
+			; Bank contents and bank balance
+			Case P_Bank
+				Select Left$(M\MessageData$, 1)
+					Case "O"
+						Me\BankGold = RCE_IntFromStr(Mid$(M\MessageData$, 2, 4))
+						BankTransferSourceType = 0
+						BankTransferSourceSlot = 0
+						BankTransferAmount = 0
+						For i = 0 To 49
+							If Me\BankItems[i] <> Null Then FreeItemInstance(Me\BankItems[i])
+							Me\BankItems[i] = Null
+							Me\BankAmounts[i] = 0
+							GYG.GY_Gadget = Object.GY_Gadget(BSlotsBank(i))
+							GYB.GY_Button = Object.GY_Button(GYG\TypeHandle)
+							EntityTexture GYB\Gadget\EN, GYB\UserTexture
+							GY_SetButtonLabel(BSlotsBank(i), "")
+							GY_SetButtonState(BSlotsBank(i), True)
+							GY_LockGadget(BSlotsBank(i), False)
+						Next
+						For i = 0 To 31
+							InventorySlot = i + SlotI_Backpack
+							GYG.GY_Gadget = Object.GY_Gadget(BSlotsBankPlayer(i))
+							GYB.GY_Button = Object.GY_Button(GYG\TypeHandle)
+							GY_SetButtonState(BSlotsBankPlayer(i), True)
+							GY_LockGadget(BSlotsBankPlayer(i), False)
+							If Me\Inventory\Items[InventorySlot] <> Null
+								EntityTexture GYB\Gadget\EN, GetTexture(Me\Inventory\Items[InventorySlot]\Item\ThumbnailTexID)
+								GY_SetButtonState(BSlotsBankPlayer(i), False)
+								If Me\Inventory\Amounts[InventorySlot] > 1
+									GY_SetButtonLabel(BSlotsBankPlayer(i), Me\Inventory\Amounts[InventorySlot], 100, 255, 0, True)
+								Else
+									GY_SetButtonLabel(BSlotsBankPlayer(i), "")
+								EndIf
+							Else
+								EntityTexture GYB\Gadget\EN, GYB\UserTexture
+								GY_SetButtonLabel(BSlotsBankPlayer(i), "")
+							EndIf
+						Next
+						GY_UpdateLabel(LBankGold, "Bank money: " + Money$(Me\BankGold))
+						GY_UpdateLabel(LBankPlayerGold, "Carried money: " + Money$(Me\Gold))
+						GY_GadgetAlpha(WBank, 1.0, True)
+						GY_ActivateWindow(WBank)
+						GY_Modal = True
+						BankVisible = True
+					Case "I"
+						Slot = RCE_IntFromStr(Mid$(M\MessageData$, 2, 1))
+						Amount = RCE_IntFromStr(Mid$(M\MessageData$, 3, 2))
+						If Slot >= 0 And Slot <= 49
+							If Me\BankItems[Slot] <> Null Then FreeItemInstance(Me\BankItems[Slot])
+							Me\BankItems[Slot] = Null
+							Me\BankAmounts[Slot] = Amount
+							If Amount > 0 Then Me\BankItems[Slot] = ItemInstanceFromString(Mid$(M\MessageData$, 5))
+							GYG.GY_Gadget = Object.GY_Gadget(BSlotsBank(Slot))
+							GYB.GY_Button = Object.GY_Button(GYG\TypeHandle)
+							If Me\BankItems[Slot] <> Null
+								EntityTexture GYB\Gadget\EN, GetTexture(Me\BankItems[Slot]\Item\ThumbnailTexID)
+								GY_SetButtonState(BSlotsBank(Slot), False)
+								If Amount > 1
+									GY_SetButtonLabel(BSlotsBank(Slot), Amount, 100, 255, 0, True)
+								Else
+									GY_SetButtonLabel(BSlotsBank(Slot), "")
+								EndIf
+							Else
+								Me\BankAmounts[Slot] = 0
+								EntityTexture GYB\Gadget\EN, GYB\UserTexture
+								GY_SetButtonLabel(BSlotsBank(Slot), "")
+								GY_SetButtonState(BSlotsBank(Slot), True)
+							EndIf
+						EndIf
+					Case "P"
+						Slot = RCE_IntFromStr(Mid$(M\MessageData$, 2, 1))
+						Amount = RCE_IntFromStr(Mid$(M\MessageData$, 3, 2))
+						If Slot >= SlotI_Backpack And Slot <= Slots_Inventory
+							If Me\Inventory\Items[Slot] <> Null Then FreeItemInstance(Me\Inventory\Items[Slot])
+							Me\Inventory\Items[Slot] = Null
+							Me\Inventory\Amounts[Slot] = Amount
+							If Amount > 0 Then Me\Inventory\Items[Slot] = ItemInstanceFromString(Mid$(M\MessageData$, 5))
+							PlayerSlot = Slot - SlotI_Backpack
+							GYG.GY_Gadget = Object.GY_Gadget(BSlotsBankPlayer(PlayerSlot))
+							GYB.GY_Button = Object.GY_Button(GYG\TypeHandle)
+							If Me\Inventory\Items[Slot] <> Null
+								EntityTexture GYB\Gadget\EN, GetTexture(Me\Inventory\Items[Slot]\Item\ThumbnailTexID)
+								GY_SetButtonState(BSlotsBankPlayer(PlayerSlot), False)
+								If Amount > 1
+									GY_SetButtonLabel(BSlotsBankPlayer(PlayerSlot), Amount, 100, 255, 0, True)
+								Else
+									GY_SetButtonLabel(BSlotsBankPlayer(PlayerSlot), "")
+								EndIf
+							Else
+								Me\Inventory\Amounts[Slot] = 0
+								EntityTexture GYB\Gadget\EN, GYB\UserTexture
+								GY_SetButtonLabel(BSlotsBankPlayer(PlayerSlot), "")
+								GY_SetButtonState(BSlotsBankPlayer(PlayerSlot), True)
+							EndIf
+							If BSlots(Slot) <> 0
+								GYG.GY_Gadget = Object.GY_Gadget(BSlots(Slot))
+								GYB.GY_Button = Object.GY_Button(GYG\TypeHandle)
+								If Me\Inventory\Items[Slot] <> Null
+									EntityTexture GYB\Gadget\EN, GetTexture(Me\Inventory\Items[Slot]\Item\ThumbnailTexID)
+									GY_SetButtonState(BSlots(Slot), False)
+									If Amount > 1
+										GY_SetButtonLabel(BSlots(Slot), Amount, 100, 255, 0, True)
+									Else
+										GY_SetButtonLabel(BSlots(Slot), "")
+									EndIf
+								Else
+									EntityTexture GYB\Gadget\EN, GYB\UserTexture
+									GY_SetButtonLabel(BSlots(Slot), "")
+									GY_SetButtonState(BSlots(Slot), True)
+								EndIf
+							EndIf
+						EndIf
+					Case "G"
+						Me\BankGold = RCE_IntFromStr(Mid$(M\MessageData$, 2, 4))
+						GY_UpdateLabel(LBankGold, "Bank money: " + Money$(Me\BankGold))
 				End Select
 
 			; A standard update for an actor instance

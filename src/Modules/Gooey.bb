@@ -1693,6 +1693,7 @@ End Function
 ; Changes the text of a button
 Function GY_SetButtonLabel(GHandle, Label$, cR = 255, cG = 255, cB = 255, Corner = False)
 
+	Local LabelWidth#, LabelHeight#
 	G.GY_Gadget = Object.GY_Gadget(GHandle)
 	If G = Null Then Return False
 
@@ -1710,7 +1711,7 @@ Function GY_SetButtonLabel(GHandle, Label$, cR = 255, cG = 255, cB = 255, Corner
 	If Corner = True ;False
 		;X# = (X# + Width#) - (0.1 * Len(Label$))
 		;Y# = (Y# + Height#) - (0.8)
-		X# = (X# + (Width# / 1.5)) - (0.0165) ;(Width# / 1.5)) - (0.0085 * Len(Label$))
+		X# = (X# + (Width# / 1.5)) - (0.023) ;(Width# / 1.5)) - (0.0085 * Len(Label$))
 		Y# = (Y# + (Height# / 2.0)) + (0.007)
 
 	; Nasty little hack to place label in lower right corner
@@ -1718,7 +1719,14 @@ Function GY_SetButtonLabel(GHandle, Label$, cR = 255, cG = 255, cB = 255, Corner
 		X# = (X# + Width#) - (0.017 * Len(Label$))
 		Y# = (Y# + Height#) - (0.8)
 	EndIf
-	B\LabelEN = GY_Create3DText(X#, Y#, 0.009 * Len(Label$), 0.015, Len(Label$), GY_TitleFont, GY_Cam)
+	If Corner = True
+		LabelWidth# = 0.0105
+		LabelHeight# = 0.017
+	Else
+		LabelWidth# = 0.009
+		LabelHeight# = 0.015
+	EndIf
+	B\LabelEN = GY_Create3DText(X#, Y#, LabelWidth# * Len(Label$), LabelHeight#, Len(Label$), GY_TitleFont, GY_Cam)
 	GY_Set3DText(B\LabelEN, Label$)
 	EntityParent(B\LabelEN, G\EN)
 	EntityColor(B\LabelEN, cR, cG, cB)

@@ -201,6 +201,9 @@ Function printSpeed()
 Output(Actor(),Attribute(Actor(), "Movement"))
 End Function
 
+function testBank()
+	OpenBank(Actor())
+End Function
 
 Function Sit()
 AnimateActor(Actor(), "Sit down", 0.5)

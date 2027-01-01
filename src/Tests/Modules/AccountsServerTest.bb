@@ -1,8 +1,16 @@
 Strict
 EnableGC
 
+Type ItemInstance
+End Type
+
 Type ActorInstance
 	Field Account
+	Field Name$
+	Field BankItems.ItemInstance[49]
+	Field BankAmounts[49]
+	Field BankGold
+	Field BankLoaded
 End Type
 
 Type QuestLog
@@ -18,6 +26,20 @@ Function ReadActorInstance.ActorInstance(F)
 End Function
 
 Function FreeActorInstance(A.ActorInstance)
+End Function
+
+Function ReadItemInstance.ItemInstance(F)
+	Return Null
+End Function
+
+Function WriteItemInstance(F, I.ItemInstance)
+End Function
+
+Function CopyItemInstance.ItemInstance(I.ItemInstance)
+	Return Null
+End Function
+
+Function FreeItemInstance(I.ItemInstance)
 End Function
 
 Include "Modules\AccountsServer.bb"

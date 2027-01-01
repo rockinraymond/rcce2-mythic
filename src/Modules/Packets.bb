@@ -60,3 +60,4 @@ Const P_RepairScript       = 64
 Const P_DismantleScript    = 65
 Const P_Crafting           = 66
 Const P_BrewScript         = 67
+Const P_Bank               = 68
