@@ -1890,22 +1890,22 @@ Rarity: 3
 
 Item ID: 378
 Item Name: Clerical Robe
-Value: 100
+Value: 400
 Rarity: 1
 
 Item ID: 379
 Item Name: Blue Robe
-Value: 100
+Value: 400
 Rarity: 1
 
 Item ID: 380
 Item Name: Grey Robe
-Value: 100
+Value: 400
 Rarity: 1
 
 Item ID: 381
 Item Name: White Robe
-Value: 100
+Value: 400
 Rarity: 1
 
 Item ID: 382
@@ -2137,4 +2137,9 @@ Item ID: 427
 Item Name: Topaz
 Value: 2000
 Rarity: 2
+
+Item ID: 428
+Item Name: Oil
+Value: 100
+Rarity: 1
 
