@@ -2143,3 +2143,8 @@ Item Name: Oil
 Value: 100
 Rarity: 1
 
+Item ID: 429
+Item Name: Flint and Steel
+Value: 300
+Rarity: 1
+
