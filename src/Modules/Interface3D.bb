@@ -945,6 +945,14 @@ Function UpdateInterface()
 				GY_FreeGadget(WContextMenu)
 				WContextMenu = 0
 			EndIf
+
+			If GY_ButtonHit(BBankContext)
+				If AI <> Null
+					RCE_Send(Connection, PeerToHost, P_Bank, "N" + RCE_StrFromInt$(AI\RuntimeID, 2), True)
+				EndIf
+				GY_FreeGadget(WContextMenu)
+				WContextMenu = 0
+			EndIf
 			
 			; Close menu if clicked outside
 			If MouseHit(1) And GY_MouseOverGadget = False
@@ -1097,8 +1105,12 @@ Function UpdateInterface()
 							; Examine button
 							BExamine = GY_CreateButton(WContextMenu, 0.0, Y#, 1.0, 0.66, "Examine", False, 255, 255, 255)
 							Y# = Y# + 0.66
-							; Trade Button
-							If AI\Actor\TradeMode > 0
+							; Pack animals use the Bank instead of ordinary trading.
+							BTrade = 0
+							BBankContext = 0
+							If AI\Actor\TradeMode = 1
+								BBankContext = GY_CreateButton(WContextMenu, 0.0, Y#, 1.0, 0.66, "Bank", False, 0, 255, 0)
+							ElseIf AI\Actor\TradeMode > 0
 								BTrade = GY_CreateButton(WContextMenu, 0.0, Y#, 1.0, 0.66, "Trade", False, 0, 255, 0)
 							EndIf
 						Else
@@ -2277,172 +2289,31 @@ EndIf
 	EndIf
 	.TooltipsDone
 
-; If hovering over inventory, create tooltip
-	If InventoryVisible = True And GY_WindowActive(WInventory)
+; If hovering over bank items, create tooltip
+	If BankVisible = True And GY_WindowActive(WBank)
+		If MilliSecs() - LastMouseMove > 1000 And GY_MouseOverGadget = True And WTooltip = 0
+			For i = 0 To 49
+				If GY_MouseHovering(BSlotsBank(i)) = True And Me\BankItems[i] <> Null
+					CreateItemTooltip(Me\BankItems[i], WBank)
+					Exit
+				EndIf
+			Next
+			If WTooltip = 0
+				For i = 0 To 31
+					InventorySlot = i + SlotI_Backpack
+					If GY_MouseHovering(BSlotsBankPlayer(i)) = True And Me\Inventory\Items[InventorySlot] <> Null
+						CreateItemTooltip(Me\Inventory\Items[InventorySlot], WBank)
+						Exit
+					EndIf
+				Next
+			EndIf
+		EndIf
+	; If hovering over inventory, create tooltip
+	ElseIf InventoryVisible = True And GY_WindowActive(WInventory)
 		If MilliSecs() - LastMouseMove > 1000 And GY_MouseOverGadget = True And WTooltip = 0
 			For i = 0 To Slots_Inventory
 				If GY_MouseHovering(BSlots(i)) = True And Me\Inventory\Items[i] <> Null
-					Name$ = Me\Inventory\Items[i]\Item\Name$
-					Rarity = Me\Inventory\Items[i]\Item\Rarity
-					NameR = 255
-					NameG = 255
-					NameB = 255
-					Select Rarity
-						Case R_Uncommon
-							NameR = 0
-							NameG = 255
-							NameB = 0
-						Case R_Rare
-							NameR = 100
-							NameG = 100
-							NameB = 255
-						Case R_Epic
-							NameR = 255
-							NameG = 0
-							NameB = 255
-						Case R_Mythic
-							NameR = 255
-							NameG = 255
-							NameB = 0
-						Case R_Legendary
-							NameR = 255
-							NameG = 165
-							NameB = 0
-					End Select
-					X# = GY_MouseX# + 0.03
-					Y# = GY_MouseY#
-					If Y# + 0.4 > 0.99 Then Y# = 0.59
-					If X# + 0.4 > 0.99 Then X# = 0.59
-					If LTooltip <> 0 Then GY_FreeGadget(LTooltip) : LTooltip = 0
-					WTooltip = GY_CreateWindowColoredTitle(Name$,NameR,NameG, NameB, X#, Y#, 0.25, 0.25, True, False, False)
-					WTooltipReturn = WInventory
-					Y# = 0.025
-					YInterval# = 0.055
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Type) + " " + GetItemType$(Me\Inventory\Items[i]\Item))
-					Y# = Y# + YInterval#
-					If Me\Inventory\Items[i]\Item\TakesDamage = True
-						Damage = Me\Inventory\Items[i]\ItemHealth
-						GY_CreateLabel(WTooltip, 0.02, Y#, "Condition: " + " " + Str$(Damage) + "%")
-						Y# = Y# + YInterval#
-					Else
-						//GY_CreateLabel(WTooltip, 0.02, 0.12, LanguageString$(LS_Indestructible), 255, 0, 0)
-					EndIf
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Value) + " " + MoneyToolTip(Me\Inventory\Items[i]\Item\Value))
-					Y# = Y# + YInterval#
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Mass) + " " + Me\Inventory\Items[i]\Item\Mass)
-					Y# = Y# + YInterval#
-					; If Me\Inventory\Items[i]\Item\Stackable = True
-					; 	GY_CreateLabel(WTooltip, 0.02, 0.33, LanguageString$(LS_CanBeStacked), 0, 255, 0)
-					; Else
-					; 	GY_CreateLabel(WTooltip, 0.02, 0.33, LanguageString$(LS_CannotBeStacked), 255, 0, 0)
-					; EndIf
-					//Y# = 0.40
-					Select Me\Inventory\Items[i]\Item\ItemType
-						Case I_Weapon
-							Dam = Me\Inventory\Items[i]\Item\WeaponDamage
-							Accuracy = Me\Inventory\Items[i]\Item\WeaponAccuracy
-							Speed = Me\Inventory\Items[i]\Item\WeaponSpeed
-							DamType$ = DamageTypes$(Me\Inventory\Items[i]\WeaponDamageType)
-							WepType$ = GetWeaponType$(Me\Inventory\Items[i]\Item)
-							WepClass$ = GetWeaponClass$(Me\Inventory\Items[i]\Item)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Damage) + " d" + Str$(Dam))
-							GY_CreateLabel(WTooltip, 0.32, Y#, "Accuracy: " + Str$(Accuracy))
-							GY_CreateLabel(WTooltip, 0.62, Y#, "Speed: " + GetAttackSpeedString$(Speed))
-							Y# = Y# + YInterval#
-							SetDamageTypeColor(DamType$)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_DamageType) + " " + DamType$,ToolTipDamageTypeRGB(0),ToolTipDamageTypeRGB(1),ToolTipDamageTypeRGB(2))
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Size: " + WepType$)
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Type: " + WepClass$)
-							Y# = Y# + YInterval#
-						Case I_Armour
-							AP = Me\Inventory\Items[i]\Item\ArmourLevel
-							ArmClass$ = GetArmourClass$(Me\Inventory\Items[i]\Item)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_ArmourLevel) + " " + Str$(AP))
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
-							Y# = Y# + YInterval#
-						Case I_Potion
-							EatEffects = Me\Inventory\Items[i]\Item\EatEffectsLength
-							If EatEffects > 0
-								GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))
-								Y# = Y# + YInterval#
-							EndIf
-					End Select
-					If Me\Inventory\Items[i]\Item\ExclusiveRace$ <> ""
-						Ex$ = Me\Inventory\Items[i]\Item\ExclusiveRace$
-						If Upper$(Me\Actor\Race$) <> Upper$(Ex$)
-							GY_CreateLabel(WTooltip, 0.02, Y#, Ex$ + " " + LanguageString$(LS_RaceOnly), 255, 0, 0)
-							Y# = Y# + YInterval#
-						EndIf
-					EndIf
-					If Me\Inventory\Items[i]\Item\ExclusiveSkill$ <> ""
-						Ex$ = Me\Inventory\Items[i]\Item\ExclusiveSkill$
-						ExSkill = FindAttribute(Ex$)
-						If ExSkill > -1
-							If Me\Attributes\Value[ExSkill] < Me\Inventory\Items[i]\Item\SkillReq
-								GY_CreateLabel(WTooltip, 0.02, Y#, "Requires " + Ex$ + " skill level of " + Str(Me\Inventory\Items[i]\Item\SkillReq), 255, 255, 0)
-								Y# = Y# + YInterval#
-							EndIf
-						EndIf
-					EndIf
-					//Y# = Y# + 0.07
-					Y2# = Y#
-					BonusY# = Y#
-					PenaltyY# = Y2#
-					hasBonuses = False
-					hasPenalties = False
-					
-					For j = 0 to 49
-						If Me\Inventory\Items[i]\Attributes\Value[j] > 0
-							hasBonuses = True
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WToolTip, 0.02, Y#, AttributeNames$(j) + ": +" + Me\Inventory\Items[i]\Attributes\Value[j], 0, 255, 0)
-						EndIf
-					Next
-					For j = 0 to 19
-						If Me\Inventory\Items[i]\Resistances[j] > 0
-							hasBonuses = True
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WToolTip, 0.02, Y#, DamageTypes$(j) + " Resist: +" + Me\Inventory\Items[i]\Resistances[j], 0, 255, 0)
-						EndIf
-					Next
-					If hasBonuses = True Then GY_CreateLabel(WTooltip, 0.02, BonusY#, "BONUSES", 255, 255, 255)
-					For j = 0 to 49
-						If Me\Inventory\Items[i]\Attributes\Value[j] < 0
-							hasPenalties = True
-							Y2# = Y2# + YInterval#
-							GY_CreateLabel(WToolTip, 0.5, Y2#, AttributeNames$(j) + ": " + Me\Inventory\Items[i]\Attributes\Value[j], 255, 0, 0)
-						EndIf
-					Next
-					For j = 0 to 19
-						If Me\Inventory\Items[i]\Resistances[j] < 0
-							hasPenalties = True
-							Y2# = Y2# + YInterval#
-							GY_CreateLabel(WToolTip, 0.5, Y2#, DamageTypes$(j) + " Resist: " + Me\Inventory\Items[i]\Resistances[j], 255, 0, 0)
-						EndIf
-					Next
-					If hasPenalties = True Then GY_CreateLabel(WTooltip, 0.5, PenaltyY#, "PENALTIES", 255, 255, 255)
-					Y# = Y# + YInterval#
-					ItemDescription$ = Me\Inventory\Items[i]\Item\MiscData$
-					ItemDescriptionLine1$ = ItemDescription$
-					ItemDescriptionLine2$ = ""
-
-					If Len(ItemDescription$) > 53
-						SplitChar = 0
-						For i = 53 To 1 Step -1
-							If Mid$(ItemDescription$, i, 1) = " " Then SplitChar = i : Exit
-						Next
-						If SplitChar > 0
-							ItemDescriptionLine1$ = Left$(ItemDescription$, SplitChar)
-							ItemDescriptionLine2$ = Mid$(ItemDescription$, SplitChar + 1)
-						EndIf
-					EndIf
-					GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine1$, 255, 255, 255)
-					Y# = Y# + YInterval#
-					GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine2$, 255, 255, 255)
-					GY_GadgetAlpha(WTooltip, 0.85, True)
+					CreateItemTooltip(Me\Inventory\Items[i], WInventory)
 					Exit
 				EndIf
 			Next
@@ -2450,345 +2321,25 @@ EndIf
 	; If hovering over item trade window, create tooltip
 	ElseIf TradingVisible = True And GY_WindowActive(WTrading)
 		If MilliSecs() - LastMouseMove > 1300 And GY_MouseOverGadget = True And WTooltip = 0
-		For i = 0 To 31
-					If GY_MouseHovering(BSlotsMine(i)) = True And Me\Inventory\Items[i + SlotI_Backpack] <> Null
-					Name$ = Me\Inventory\Items[i + SlotI_Backpack]\Item\Name$
-					Rarity = Me\Inventory\Items[i + SlotI_Backpack]\Item\Rarity
-					NameR = 255
-					NameG = 255
-					NameB = 255
-					Select Rarity
-						Case R_Uncommon
-							NameR = 0
-							NameG = 255
-							NameB = 0
-						Case R_Rare
-							NameR = 0
-							NameG = 0
-							NameB = 255
-						Case R_Epic
-							NameR = 255
-							NameG = 0
-							NameB = 255
-						Case R_Mythic
-							NameR = 255
-							NameG = 255
-							NameB = 0
-						Case R_Legendary
-							NameR = 255
-							NameG = 165
-							NameB = 0
-					End Select
-					X# = GY_MouseX# + 0.03
-					Y# = GY_MouseY#
-					If Y# + 0.4 > 0.99 Then Y# = 0.59
-					If X# + 0.4 > 0.99 Then X# = 0.59
-					If LTooltip <> 0 Then GY_FreeGadget(LTooltip) : LTooltip = 0
-					WTooltip = GY_CreateWindowColoredTitle(Name$,NameR,NameG,NameB, X#, Y#, 0.25, 0.25, True, False, False)
-					WTooltipReturn = WTrading
-					Y# = 0.025
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Type) + " " + GetItemType$(Me\Inventory\Items[i + SlotI_Backpack]\Item))
-					Y# = Y# + 0.05
-					YInterval# = 0.055
-					If Me\Inventory\Items[i + SlotI_Backpack]\Item\TakesDamage = True
-						Damage = Me\Inventory\Items[i + SlotI_Backpack]\ItemHealth
-						GY_CreateLabel(WTooltip, 0.02, Y#, "Condition: " + " " + Str$(Damage) + "%")
-						Y# = Y# + YInterval#
-					Else
-						//GY_CreateLabel(WTooltip, 0.02, 0.12, LanguageString$(LS_Indestructible), 255, 0, 0)
-					EndIf
-					ItemValue = (Me\Inventory\Items[i + SlotI_Backpack]\Item\Value)
+			For i = 0 To 31
+				If GY_MouseHovering(BSlotsMine(i)) = True And Me\Inventory\Items[i + SlotI_Backpack] <> Null
+					ItemValue = Me\Inventory\Items[i + SlotI_Backpack]\Item\Value
 					If TradeType = 1 Then ItemValue = GetActorTradeValue(Me, ItemValue, 0)
 					CostLabel$ = LanguageString$(LS_Value)
 					If TradeType = 1 Then CostLabel$ = "Sale Price: "
-					GY_CreateLabel(WTooltip, 0.02, Y#, CostLabel$ + " " + MoneyToolTip(ItemValue))
-					Y# = Y# + YInterval#
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Mass) + " " + Me\Inventory\Items[i + SlotI_Backpack]\Item\Mass)
-					Y# = Y# + YInterval#
-					; If Me\Inventory\Items[i + SlotI_Backpack]\Item\Stackable = True
-					; 	GY_CreateLabel(WTooltip, 0.02, 0.33, LanguageString$(LS_CanBeStacked), 0, 255, 0)
-					; Else
-					; 	GY_CreateLabel(WTooltip, 0.02, 0.33, LanguageString$(LS_CannotBeStacked), 255, 0, 0)
-					; EndIf
-					//Y# = 0.40
-					Select Me\Inventory\Items[i + SlotI_Backpack]\Item\ItemType
-						Case I_Weapon
-							Dam = Me\Inventory\Items[i + SlotI_Backpack]\Item\WeaponDamage
-							Accuracy = Me\Inventory\Items[i + SlotI_Backpack]\Item\WeaponAccuracy
-							Speed = Me\Inventory\Items[i + SlotI_Backpack]\Item\WeaponSpeed
-							DamType$ = DamageTypes$(Me\Inventory\Items[i + SlotI_Backpack]\WeaponDamageType)
-							WepType$ = GetWeaponType$(Me\Inventory\Items[i + SlotI_Backpack]\Item)
-							WepClass$ = GetWeaponClass$(Me\Inventory\Items[i + SlotI_Backpack]\Item)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Damage) + " d" + Str$(Dam))
-							GY_CreateLabel(WTooltip, 0.32, Y#, "Accuracy: " + Str$(Accuracy))
-							GY_CreateLabel(WTooltip, 0.62, Y#, "Speed: " + GetAttackSpeedString$(Speed))
-							Y# = Y# + YInterval#
-							SetDamageTypeColor(DamType$)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_DamageType) + " " + DamType$,ToolTipDamageTypeRGB(0),ToolTipDamageTypeRGB(1),ToolTipDamageTypeRGB(2))
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Size: " + WepType$)
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Type: " + WepClass$)
-							Y# = Y# + YInterval#
-						Case I_Armour
-							AP = Me\Inventory\Items[i + SlotI_Backpack]\Item\ArmourLevel
-							ArmClass$ = GetArmourClass(Me\Inventory\Items[i + SlotI_Backpack]\Item)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_ArmourLevel) + " " + Str$(AP))
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
-							Y# = Y# + YInterval#
-						Case I_Potion
-							EatEffects = Me\Inventory\Items[i + SlotI_Backpack]\Item\EatEffectsLength
-							If EatEffects > 0
-								GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))
-								Y# = Y# + YInterval#
-							EndIf
-					End Select
-					If Me\Inventory\Items[i + SlotI_Backpack]\Item\ExclusiveRace$ <> ""
-						Ex$ = Me\Inventory\Items[i + SlotI_Backpack]\Item\ExclusiveRace$
-						If Upper$(Me\Actor\Race$) <> Upper$(Ex$)
-							GY_CreateLabel(WTooltip, 0.02, Y#, Ex$ + " " + LanguageString$(LS_RaceOnly), 255, 0, 0)
-							Y# = Y# + YInterval#
-						EndIf
-					EndIf
-					If Me\Inventory\Items[i + SlotI_Backpack]\Item\ExclusiveSkill$ <> ""
-						Ex$ = Me\Inventory\Items[i + SlotI_Backpack]\Item\ExclusiveSkill$
-						ExSkill = FindAttribute(Ex$)
-						If ExSkill > -1
-							If Me\Attributes\Value[ExSkill] < Me\Inventory\Items[i + SlotI_Backpack]\Item\SkillReq
-								GY_CreateLabel(WTooltip, 0.02, Y#, "Requires " + Ex$ + " skill level of " + Str(Me\Inventory\Items[i + SlotI_Backpack]\Item\SkillReq), 255, 255, 0)
-								Y# = Y# + YInterval#
-							EndIf
-						EndIf
-					EndIf
-					//Y# = Y# + 0.07
-					Y2# = Y#
-					BonusY# = Y#
-					PenaltyY# = Y2#
-					hasBonuses = False
-					hasPenalties = False
-					
-					For j = 0 to 49
-						If Me\Inventory\Items[i + SlotI_Backpack]\Attributes\Value[j] > 0
-							hasBonuses = True
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WToolTip, 0.02, Y#, AttributeNames$(j) + ": +" + Me\Inventory\Items[i + SlotI_Backpack]\Attributes\Value[j], 0, 255, 0)
-						EndIf
-					Next
-					For j = 0 to 19
-						If Me\Inventory\Items[i + SlotI_Backpack]\Resistances[j] > 0
-							hasBonuses = True
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WToolTip, 0.02, Y#, DamageTypes$(j) + " Resist: +" + Me\Inventory\Items[i + SlotI_Backpack]\Resistances[j], 0, 255, 0)
-						EndIf
-					Next
-					If hasBonuses = True Then GY_CreateLabel(WTooltip, 0.02, BonusY#, "BONUSES", 255, 255, 255)
-					For j = 0 to 49
-						If Me\Inventory\Items[i + SlotI_Backpack]\Attributes\Value[j] < 0
-							hasPenalties = True
-							Y2# = Y2# + YInterval#
-							GY_CreateLabel(WToolTip, 0.5, Y2#, AttributeNames$(j) + ": " + Me\Inventory\Items[i + SlotI_Backpack]\Attributes\Value[j], 255, 0, 0)
-						EndIf
-					Next
-					For j = 0 to 19
-						If Me\Inventory\Items[i + SlotI_Backpack]\Resistances[j] < 0
-							hasPenalties = True
-							Y2# = Y2# + YInterval#
-							GY_CreateLabel(WToolTip, 0.5, Y2#, DamageTypes$(j) + " Resist: " + Me\Inventory\Items[i + SlotI_Backpack]\Resistances[j], 255, 0, 0)
-						EndIf
-					Next
-					If hasPenalties = True Then GY_CreateLabel(WTooltip, 0.5, PenaltyY#, "PENALTIES", 255, 255, 255)
-					Y# = Y# + YInterval#
-					ItemDescription$ = Me\Inventory\Items[i + SlotI_Backpack]\Item\MiscData$
-					ItemDescriptionLine1$ = ItemDescription$
-					ItemDescriptionLine2$ = ""
-
-					If Len(ItemDescription$) > 53
-						SplitChar = 0
-						For i = 53 To 1 Step -1
-							If Mid$(ItemDescription$, i, 1) = " " Then SplitChar = i : Exit
-						Next
-						If SplitChar > 0
-							ItemDescriptionLine1$ = Left$(ItemDescription$, SplitChar)
-							ItemDescriptionLine2$ = Mid$(ItemDescription$, SplitChar + 1)
-						EndIf
-					EndIf
-					GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine1$, 255, 255, 255)
-					Y# = Y# + YInterval#
-					GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine2$, 255, 255, 255)
-					GY_GadgetAlpha(WTooltip, 0.85, True)
-						Exit
-						EndIf
-					If GY_MouseHovering(BSlotsHis(i)) = True And TradeItems(i) <> Null
-					Name$ = TradeItems(i)\Item\Name$
-					Rarity = TradeItems(i)\Item\Rarity
-					NameR = 255
-					NameG = 255
-					NameB = 255
-					Select Rarity
-						Case R_Uncommon
-							NameR = 0
-							NameG = 255
-							NameB = 0
-						Case R_Rare
-							NameR = 0
-							NameG = 0
-							NameB = 255
-						Case R_Epic
-							NameR = 255
-							NameG = 0
-							NameB = 255
-						Case R_Mythic
-							NameR = 255
-							NameG = 255
-							NameB = 0
-						Case R_Legendary
-							NameR = 255
-							NameG = 165
-							NameB = 0
-					End Select	
-					X# = GY_MouseX# + 0.03
-					Y# = GY_MouseY#
-					If Y# + 0.4 > 0.99 Then Y# = 0.59
-					If X# + 0.4 > 0.99 Then X# = 0.59
-					If LTooltip <> 0 Then GY_FreeGadget(LTooltip) : LTooltip = 0
-					WTooltip = GY_CreateWindowColoredTitle(Name$, NameR, NameG, NameB, X#, Y#, 0.25, 0.25, True, False, False)
-					WTooltipReturn = WTrading
-					Y# = 0.025
-					YInterval# = 0.055
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Type) + " " + GetItemType$(TradeItems(i)\Item))
-					Y# = Y# + YInterval#
-					If TradeItems(i)\Item\TakesDamage = True
-						Damage = TradeItems(i)\ItemHealth
-						GY_CreateLabel(WTooltip, 0.02, Y#, "Condition: " + " " + Str$(Damage) + "%")
-						Y# = Y# + YInterval#
-					Else
-						//GY_CreateLabel(WTooltip, 0.02, 0.12, LanguageString$(LS_Indestructible), 255, 0, 0)
-					EndIf
-					ItemValue = (TradeItems(i)\Item\Value)
+					CreateItemTooltip(Me\Inventory\Items[i + SlotI_Backpack], WTrading, CostLabel$ + " " + MoneyToolTip(ItemValue), 0.05)
+					Exit
+				EndIf
+				If GY_MouseHovering(BSlotsHis(i)) = True And TradeItems(i) <> Null
+					ItemValue = TradeItems(i)\Item\Value
 					If TradeType = 1 Then ItemValue = GetActorTradeValue(Me, ItemValue, 1)
 					CostLabel$ = LanguageString$(LS_Value)
 					If TradeType = 1 Then CostLabel$ = "Purchase Price: "
-					GY_CreateLabel(WTooltip, 0.02, Y#, CostLabel$ + " " + MoneyToolTip(ItemValue))
-					Y# = Y# + YInterval#
-					GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Mass) + " " + TradeItems(i)\Item\Mass)
-					Y# = Y# + YInterval#
-					; If TradeItems(i)\Item\Stackable = True
-					; 	GY_CreateLabel(WTooltip, 0.02, 0.33, LanguageString$(LS_CanBeStacked), 0, 255, 0)
-					; Else
-					; 	GY_CreateLabel(WTooltip, 0.02, 0.33, LanguageString$(LS_CannotBeStacked), 255, 0, 0)
-					; EndIf
-					//Y# = 0.40
-					Select TradeItems(i)\Item\ItemType
-						Case I_Weapon
-							Dam = TradeItems(i)\Item\WeaponDamage
-							Accuracy = TradeItems(i)\Item\WeaponAccuracy
-							Speed = TradeItems(i)\Item\WeaponSpeed
-							DamType$ = DamageTypes$(TradeItems(i)\WeaponDamageType)
-							WepType$ = GetWeaponType$(TradeItems(i)\Item)
-							WepClass$ = GetWeaponClass$(TradeItems(i)\Item)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Damage) + " d" + Str$(Dam))
-							GY_CreateLabel(WTooltip, 0.32, Y#, "Accuracy: " + Str$(Accuracy))
-							GY_CreateLabel(WTooltip, 0.62, Y#, "Speed: " + GetAttackSpeedString$(Speed))
-							Y# = Y# + YInterval#
-							SetDamageTypeColor(DamType$)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_DamageType) + " " + DamType$,ToolTipDamageTypeRGB(0),ToolTipDamageTypeRGB(1),ToolTipDamageTypeRGB(2))
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Size: " + WepType$)
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Type: " + WepClass$)
-							Y# = Y# + YInterval#
-						Case I_Armour
-							AP = TradeItems(i)\Item\ArmourLevel
-							ArmClass$ = GetArmourClass(TradeItems(i)\Item)
-							GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_ArmourLevel) + " " + Str$(AP))
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
-							Y# = Y# + YInterval#
-						Case I_Potion
-							EatEffects = TradeItems(i)\Item\EatEffectsLength
-							If EatEffects > 0
-								GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))
-								Y# = Y# + YInterval#
-							EndIf
-					End Select
-					If TradeItems(i)\Item\ExclusiveRace$ <> ""
-						Ex$ = TradeItems(i)\Item\ExclusiveRace$
-						If Upper$(Me\Actor\Race$) <> Upper$(Ex$)
-							GY_CreateLabel(WTooltip, 0.02, Y#, Ex$ + " " + LanguageString$(LS_RaceOnly), 255, 0, 0)
-							Y# = Y# + YInterval#
-						EndIf
-					EndIf
-					If TradeItems(i)\Item\ExclusiveSkill$ <> ""
-						Ex$ = TradeItems(i)\Item\ExclusiveSkill$
-						ExSkill = FindAttribute(Ex$)
-						If ExSkill > -1
-							If Me\Attributes\Value[ExSkill] < TradeItems(i)\Item\SkillReq
-								GY_CreateLabel(WTooltip, 0.02, Y#, "Requires " + Ex$ + " skill level of " + Str(TradeItems(i)\Item\SkillReq), 255, 255, 0)
-								Y# = Y# + YInterval#
-							EndIf
-						EndIf
-					EndIf
-					Y2# = Y#
-					BonusY# = Y#
-					PenaltyY# = Y2#
-					hasBonuses = False
-					hasPenalties = False
-					
-					For j = 0 to 49
-						If TradeItems(i)\Attributes\Value[j] > 0
-							hasBonuses = True
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WToolTip, 0.02, Y#, AttributeNames$(j) + ": +" + TradeItems(i)\Attributes\Value[j], 0, 255, 0)
-						EndIf
-					Next
-					For j = 0 to 19
-						If TradeItems(i)\Resistances[j] > 0
-							hasBonuses = True
-							Y# = Y# + YInterval#
-							GY_CreateLabel(WToolTip, 0.02, Y#, DamageTypes$(j) + " Resist: +" + TradeItems(i)\Resistances[j], 0, 255, 0)
-						EndIf
-					Next
-					If hasBonuses = True Then GY_CreateLabel(WTooltip, 0.02, BonusY#, "BONUSES", 255, 255, 255)
-					For j = 0 to 49
-						If TradeItems(i)\Attributes\Value[j] < 0
-							hasPenalties = True
-							Y2# = Y2# + YInterval#
-							GY_CreateLabel(WToolTip, 0.5, Y2#, AttributeNames$(j) + ": " + TradeItems(i)\Attributes\Value[j], 255, 0, 0)
-						EndIf
-					Next
-					For j = 0 to 19
-						If TradeItems(i)\Resistances[j] < 0
-							hasPenalties = True
-							Y2# = Y2# + YInterval#
-							GY_CreateLabel(WToolTip, 0.5, Y2#, DamageTypes$(j) + " Resist: " + TradeItems(i)\Resistances[j], 255, 0, 0)
-						EndIf
-					Next
-					If hasPenalties = True Then GY_CreateLabel(WTooltip, 0.5, PenaltyY#, "PENALTIES", 255, 255, 255)
-					Y# = Y# + YInterval#
-					ItemDescription$ = TradeItems(i)\Item\MiscData$
-					ItemDescriptionLine1$ = ItemDescription$
-					ItemDescriptionLine2$ = ""
-
-					If Len(ItemDescription$) > 53
-						SplitChar = 0
-						For i = 53 To 1 Step -1
-							If Mid$(ItemDescription$, i, 1) = " " Then SplitChar = i : Exit
-						Next
-						If SplitChar > 0
-							ItemDescriptionLine1$ = Left$(ItemDescription$, SplitChar)
-							ItemDescriptionLine2$ = Mid$(ItemDescription$, SplitChar + 1)
-						EndIf
-					EndIf
-					GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine1$, 255, 255, 255)
-					Y# = Y# + YInterval#
-					GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine2$, 255, 255, 255)
-					
-					GY_GadgetAlpha(WTooltip, 0.85, True)
-						Exit
-						EndIf
-				Next
-			EndIf
+					CreateItemTooltip(TradeItems(i), WTrading, CostLabel$ + " " + MoneyToolTip(ItemValue))
+					Exit
+				EndIf
+			Next
+		EndIf
 	; If hovering over spellbook, create tooltip
 	ElseIf SpellsVisible = True And GY_WindowActive(WSpells)
 		If MilliSecs() - LastMouseMove > 1000 And GY_MouseOverGadget = True And WTooltip = 0
@@ -4997,7 +4548,7 @@ Function CreateInterface()
 	EndIf
 
 	; Bank
-	WBank = GY_CreateWindow("Bank", 0.05, 0.05, 0.7, 0.7, True, True, False)
+	WBank = GY_CreateWindow("Bank", 0.15, 0.15, 0.65, 0.7, True, True, False, LoadTexture("Data\Textures\GUI\InventoryBG.png"))
 	GY_CreateLabel(WBank, 0.04, 0.04, "Bank")
 	GY_CreateLabel(WBank, 0.53, 0.04, "Backpack")
 	LBankGold = GY_CreateLabel(WBank, 0.04, 0.83, "Bank money: 00000000000000000000000000000000000000000000000000")
@@ -5785,4 +5336,172 @@ Function GetActorAggroRange#(AI.ActorInstance)
 
 	If AggroRange < 3.0 Then AggroRange = 3.0
 	Return AggroRange
+End Function
+
+Function CreateItemTooltip(TooltipItem.ItemInstance, ReturnWindow, ValueText$ = "", TypeLineInterval# = 0.055)
+	Local Name$, Rarity, NameR, NameG, NameB, X#, Y#, YInterval#
+	Local Damage, Dam, Accuracy, Speed, DamType$, WepType$, WepClass$
+	Local AP, ArmClass$, EatEffects, Ex$, ExSkill, j, Y2#, BonusY#, PenaltyY#
+	Local HasBonuses, HasPenalties
+	Local ItemDescription$, ItemDescriptionLine1$, ItemDescriptionLine2$, SplitChar
+
+	If TooltipItem = Null Then Return
+	If TooltipItem\Item = Null Then Return
+
+	Name$ = TooltipItem\Item\Name$
+	Rarity = TooltipItem\Item\Rarity
+	NameR = 255
+	NameG = 255
+	NameB = 255
+	Select Rarity
+		Case R_Uncommon
+			NameR = 0
+			NameG = 255
+			NameB = 0
+		Case R_Rare
+			NameR = 100
+			NameG = 100
+			NameB = 255
+		Case R_Epic
+			NameR = 255
+			NameG = 0
+			NameB = 255
+		Case R_Mythic
+			NameR = 255
+			NameG = 255
+			NameB = 0
+		Case R_Legendary
+			NameR = 255
+			NameG = 165
+			NameB = 0
+	End Select
+
+	X# = GY_MouseX# + 0.03
+	Y# = GY_MouseY#
+	If Y# + 0.4 > 0.99 Then Y# = 0.59
+	If X# + 0.4 > 0.99 Then X# = 0.59
+	If LTooltip <> 0 Then GY_FreeGadget(LTooltip) : LTooltip = 0
+	WTooltip = GY_CreateWindowColoredTitle(Name$, NameR, NameG, NameB, X#, Y#, 0.25, 0.25, True, False, False)
+	WTooltipReturn = ReturnWindow
+	Y# = 0.025
+	YInterval# = 0.055
+	GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Type) + " " + GetItemType$(TooltipItem\Item))
+	Y# = Y# + TypeLineInterval#
+	If TooltipItem\Item\TakesDamage = True
+		Damage = TooltipItem\ItemHealth
+		GY_CreateLabel(WTooltip, 0.02, Y#, "Condition: " + " " + Str$(Damage) + "%")
+		Y# = Y# + YInterval#
+	EndIf
+	If ValueText$ = "" Then ValueText$ = LanguageString$(LS_Value) + " " + MoneyToolTip(TooltipItem\Item\Value)
+	GY_CreateLabel(WTooltip, 0.02, Y#, ValueText$)
+	Y# = Y# + YInterval#
+	GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Mass) + " " + TooltipItem\Item\Mass)
+	Y# = Y# + YInterval#
+
+	Select TooltipItem\Item\ItemType
+		Case I_Weapon
+			Dam = TooltipItem\Item\WeaponDamage
+			Accuracy = TooltipItem\Item\WeaponAccuracy
+			Speed = TooltipItem\Item\WeaponSpeed
+			DamType$ = DamageTypes$(TooltipItem\WeaponDamageType)
+			WepType$ = GetWeaponType$(TooltipItem\Item)
+			WepClass$ = GetWeaponClass$(TooltipItem\Item)
+			GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_Damage) + " d" + Str$(Dam))
+			GY_CreateLabel(WTooltip, 0.32, Y#, "Accuracy: " + Str$(Accuracy))
+			GY_CreateLabel(WTooltip, 0.62, Y#, "Speed: " + GetAttackSpeedString$(Speed))
+			Y# = Y# + YInterval#
+			SetDamageTypeColor(DamType$)
+			GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_DamageType) + " " + DamType$, ToolTipDamageTypeRGB(0), ToolTipDamageTypeRGB(1), ToolTipDamageTypeRGB(2))
+			Y# = Y# + YInterval#
+			GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Size: " + WepType$)
+			Y# = Y# + YInterval#
+			GY_CreateLabel(WTooltip, 0.02, Y#, "Weapon Type: " + WepClass$)
+			Y# = Y# + YInterval#
+		Case I_Armour
+			AP = TooltipItem\Item\ArmourLevel
+			ArmClass$ = GetArmourClass$(TooltipItem\Item)
+			GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_ArmourLevel) + " " + Str$(AP))
+			Y# = Y# + YInterval#
+			GY_CreateLabel(WTooltip, 0.02, Y#, "Armor Type: " + ArmClass$)
+			Y# = Y# + YInterval#
+		Case I_Potion
+			EatEffects = TooltipItem\Item\EatEffectsLength
+			If EatEffects > 0
+				GY_CreateLabel(WTooltip, 0.02, Y#, LanguageString$(LS_EffectsLast) + " " + Str$(EatEffects) + " " + LanguageString$(LS_Seconds))
+				Y# = Y# + YInterval#
+			EndIf
+	End Select
+
+	If TooltipItem\Item\ExclusiveRace$ <> ""
+		Ex$ = TooltipItem\Item\ExclusiveRace$
+		If Upper$(Me\Actor\Race$) <> Upper$(Ex$)
+			GY_CreateLabel(WTooltip, 0.02, Y#, Ex$ + " " + LanguageString$(LS_RaceOnly), 255, 0, 0)
+			Y# = Y# + YInterval#
+		EndIf
+	EndIf
+	If TooltipItem\Item\ExclusiveSkill$ <> ""
+		Ex$ = TooltipItem\Item\ExclusiveSkill$
+		ExSkill = FindAttribute(Ex$)
+		If ExSkill > -1
+			If Me\Attributes\Value[ExSkill] < TooltipItem\Item\SkillReq
+				GY_CreateLabel(WTooltip, 0.02, Y#, "Requires " + Ex$ + " skill level of " + Str(TooltipItem\Item\SkillReq), 255, 255, 0)
+				Y# = Y# + YInterval#
+			EndIf
+		EndIf
+	EndIf
+
+	Y2# = Y#
+	BonusY# = Y#
+	PenaltyY# = Y2#
+	HasBonuses = False
+	HasPenalties = False
+	For j = 0 To 49
+		If TooltipItem\Attributes\Value[j] > 0
+			HasBonuses = True
+			Y# = Y# + YInterval#
+			GY_CreateLabel(WTooltip, 0.02, Y#, AttributeNames$(j) + ": +" + TooltipItem\Attributes\Value[j], 0, 255, 0)
+		EndIf
+	Next
+	For j = 0 To 19
+		If TooltipItem\Resistances[j] > 0
+			HasBonuses = True
+			Y# = Y# + YInterval#
+			GY_CreateLabel(WTooltip, 0.02, Y#, DamageTypes$(j) + " Resist: +" + TooltipItem\Resistances[j], 0, 255, 0)
+		EndIf
+	Next
+	If HasBonuses = True Then GY_CreateLabel(WTooltip, 0.02, BonusY#, "BONUSES", 255, 255, 255)
+	For j = 0 To 49
+		If TooltipItem\Attributes\Value[j] < 0
+			HasPenalties = True
+			Y2# = Y2# + YInterval#
+			GY_CreateLabel(WTooltip, 0.5, Y2#, AttributeNames$(j) + ": " + TooltipItem\Attributes\Value[j], 255, 0, 0)
+		EndIf
+	Next
+	For j = 0 To 19
+		If TooltipItem\Resistances[j] < 0
+			HasPenalties = True
+			Y2# = Y2# + YInterval#
+			GY_CreateLabel(WTooltip, 0.5, Y2#, DamageTypes$(j) + " Resist: " + TooltipItem\Resistances[j], 255, 0, 0)
+		EndIf
+	Next
+	If HasPenalties = True Then GY_CreateLabel(WTooltip, 0.5, PenaltyY#, "PENALTIES", 255, 255, 255)
+
+	Y# = Y# + YInterval#
+	ItemDescription$ = TooltipItem\Item\MiscData$
+	ItemDescriptionLine1$ = ItemDescription$
+	ItemDescriptionLine2$ = ""
+	If Len(ItemDescription$) > 53
+		SplitChar = 0
+		For j = 53 To 1 Step -1
+			If Mid$(ItemDescription$, j, 1) = " " Then SplitChar = j : Exit
+		Next
+		If SplitChar > 0
+			ItemDescriptionLine1$ = Left$(ItemDescription$, SplitChar)
+			ItemDescriptionLine2$ = Mid$(ItemDescription$, SplitChar + 1)
+		EndIf
+	EndIf
+	GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine1$, 255, 255, 255)
+	Y# = Y# + YInterval#
+	GY_CreateLabel(WTooltip, 0.02, Y#, ItemDescriptionLine2$, 255, 255, 255)
+	GY_GadgetAlpha(WTooltip, 0.85, True)
 End Function

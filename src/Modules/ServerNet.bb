@@ -1464,7 +1464,20 @@ Function UpdateNetwork()
 			Case P_Bank
 				AI.ActorInstance = FindActorInstanceFromRNID(M\FromID)
 				If AI <> Null
-					If Left$(M\MessageData$, 1) = "C"
+					If Left$(M\MessageData$, 1) = "N"
+						If Len(M\MessageData$) = 3
+							A2.ActorInstance = RuntimeIDList(RCE_IntFromStr(Mid$(M\MessageData$, 2, 2)))
+							If A2 <> Null And A2\Actor <> Null
+								If A2\Actor\TradeMode = 1 And A2\Actor\Playable = False And AI\ServerArea = A2\ServerArea
+									XDist# = Abs(AI\X# - A2\X#)
+									ZDist# = Abs(AI\Z# - A2\Z#)
+									If (XDist# * XDist#) + (ZDist# * ZDist#) < InteractDist
+										BVM_OPENBANK(Handle(AI))
+									EndIf
+								EndIf
+							EndIf
+						EndIf
+					ElseIf Left$(M\MessageData$, 1) = "C"
 						AI\BankOpen = False
 					ElseIf AI\BankOpen = True And AI\BankLoaded = True
 						Select Left$(M\MessageData$, 1)

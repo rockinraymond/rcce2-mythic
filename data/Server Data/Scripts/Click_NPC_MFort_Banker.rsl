@@ -1,0 +1,40 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+;General Store
+Function Main()
+	Player = Actor()
+	trader = ContextActor()
+	traderName$ = "Banker"
+	open = 1
+
+	D = OpenDialog(Player, trader, traderName$)
+	DialogOutput(Player, D, "Hello there, how may I help you today?", 255, 255, 255)
+	
+	;Gives player Options
+	Repeat
+		Result = DialogInput(Player, D, "Who are you?|What do you do?|I'd like to use the Bank|Nothing, goodbye", "|")
+
+		If (Result = 1) 
+			DialogOutput(Player, D, "I am a banker for the Morgansfort Branch of the Western Lands Bank.", 255, 255, 255)
+		ElseIf (Result = 2)
+			DialogOutPut(Player, D, "The Western Lands Bank provides adventurers storage for both thier valuables and thier hard earned coin.", 255, 255, 255)
+			DialogOutPut(Player, D, "It can be dangerous out in the wilderness so be sure to store anything here you wouldn't want to lose!", 255, 255, 255)
+
+		ElseIF (Result = 3)
+			open = 0
+			OpenBank(player)
+		Else
+			open = 0
+		EndIf
+
+	Until open = 0
+	CloseDialog(Player, D)
+
+Return
+End Function
+
+Function Examine()
+	Player = Actor()
+	Target = ContextActor()
+	Output(Player, "A busy bank teller.")
+End Function

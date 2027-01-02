@@ -112,6 +112,7 @@ Global BInteract = 0
 Global BAttack = 0
 Global BExamine = 0
 Global BTrade = 0
+Global BBankContext = 0
 
 
 

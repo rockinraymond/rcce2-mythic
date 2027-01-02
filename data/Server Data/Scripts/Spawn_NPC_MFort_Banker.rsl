@@ -1,0 +1,16 @@
+Using "RC_Core.rcm"
+; Define entry function 'Main'
+
+Function Main()
+    
+    ;setup actor
+    NPC = Actor()
+    SetName(NPC, "Banker")
+
+    
+    SetActorGender(NPC, Rand(1,2))
+    
+    SetActorHair(NPC,Rand(1,5))
+
+
+End Function
